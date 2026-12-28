@@ -1,0 +1,630 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Luna</string>
+
+    <!-- Actions.kt -->
+    <string name="app_drawer">App drawer</string>
+    <string name="search_apps">Search apps</string>
+    <string name="notifications">Notifications</string>
+    <string name="quick_settings">Quick settings</string>
+    <string name="lock_the_screen">Lock the screen</string>
+    <string name="recent_apps">Recent apps</string>
+    <string name="power_menu">Power menu</string>
+    <string name="edit_pages">Edit pages</string>
+    <string name="add_widgets">Add widgets</string>
+    <string name="show_or_hide_the">Show or hide the dock</string>
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="private_space">Private space</string>
+    <string name="go_to_the_main">Go to the main page</string>
+    <string name="launcher_settings">Launcher settings</string>
+    <string name="phone_settings">Phone settings</string>
+    <string name="assistant">Assistant</string>
+    <string name="change_wallpaper">Change wallpaper</string>
+    <string name="nothing">Nothing</string>
+    <string name="an_app_that_is">An app that is gone</string>
+    <string name="a_hidden_app">A hidden app</string>
+    <string name="a_shortcut">A shortcut</string>
+    <string name="open_a_folder">Open a folder</string>
+    <string name="confirm_its_you">Confirm it\'s you</string>
+
+    <!-- Drag.kt -->
+    <string name="the_home_screen_is">The home screen is locked. Unlock it in Settings, Home screen.</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="theres_no_room_for">There\'s no room for it here</string>
+
+    <!-- Drawer.kt -->
+    <string name="more">More</string>
+    <string name="clear">Clear</string>
+    <string name="apps">Apps</string>
+    <string name="work">Work</string>
+    <string name="private_tab">Private</string>
+    <string name="unlock_private_space">Unlock private space</string>
+    <string name="lock_private_space">Lock private space</string>
+    <string name="android_lets_only_your">Android lets only your home app do this</string>
+    <string name="no_app_called_that">No app called that</string>
+    <string name="recent">Recent</string>
+    <string name="new_and_updated">New and updated</string>
+    <string name="all_apps">All apps</string>
+    <string name="new_folder">New folder</string>
+    <string name="new_tab">New tab</string>
+    <string name="drawer_settings">Drawer settings</string>
+    <string name="what_goes_in_the">What goes in the folder?</string>
+    <string name="folder">Folder</string>
+    <string name="edit_tab">Edit tab</string>
+    <string name="name">Name</string>
+    <string name="apps_in_this_tab">Apps in this tab</string>
+    <string name="only_in_this_tab">Only in this tab</string>
+    <string name="these_apps_leave_the">These apps leave the main tab.</string>
+    <string name="remove_this_tab">Remove this tab</string>
+    <string name="its_apps_stay_on">Its apps stay on the phone.</string>
+    <string name="save">Save</string>
+    <string name="tab">Tab</string>
+    <string name="jump_to_a_letter">Jump to a letter</string>
+
+    <!-- Edits.kt -->
+    <string name="use_the_original_name">Use the original name</string>
+    <string name="edit_name_and_icon">Edit name and icon</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="icon">Icon</string>
+    <string name="tap_to_change_it">Tap to change it, everywhere this app shows</string>
+    <string name="hide_this_app">Hide this app</string>
+    <string name="it_leaves_the_drawer">It leaves the drawer and search. You can still keep it on the home screen.</string>
+    <string name="opens_the_folder">Opens the folder</string>
+    <string name="use_this_name_everywhere">Use this name everywhere</string>
+    <string name="in_the_app_drawer">In the app drawer and in search too</string>
+    <string name="looks_like_one_app">Looks like one app</string>
+    <string name="it_shows_its_first">It shows its first app\'s icon. Tap opens that app, swipe up opens the folder.</string>
+    <string name="show_a_small_arrow">Show a small arrow under it</string>
+    <string name="a_hint_that_there">A hint that there is a folder. Without it, it looks like any app.</string>
+    <string name="ask_for_the_phones">Ask for the phone\'s lock</string>
+    <string name="fingerprint_face_or_pin">Fingerprint, face or PIN before the folder opens.</string>
+    <string name="apps_in_this_folder">Apps in this folder</string>
+    <string name="add_or_take_out">Add or take out apps</string>
+    <string name="when_you_swipe_up">When you swipe up on it</string>
+    <string name="when_you_swipe_down">When you swipe down on it</string>
+    <string name="swipe_up">Swipe up</string>
+    <string name="swipe_down">Swipe down</string>
+
+    <!-- Files.kt -->
+    <string name="that_picture_cant_be">That picture can\'t be read</string>
+    <string name="reading_the_icon_pack">Reading the icon pack</string>
+    <string name="that_file_isnt_an">That file isn\'t an icon pack</string>
+    <string name="no_app_on_the">No app on the phone can do that</string>
+
+    <!-- FirstRun.kt -->
+    <string name="coming_from_nova_first">Coming from Nova? First make a backup in Nova: Nova settings, Backup and import, Backup. The file is read here on your phone. This app has no internet access.</string>
+    <string name="bring_in_my_nova">Bring in my Nova backup</string>
+    <string name="start_fresh">Start fresh</string>
+    <string name="that_file_couldnt_be">That file couldn\'t be read</string>
+    <string name="it_doesnt_look_like">It doesn\'t look like a Nova backup. Its name should end in .novabackup.</string>
+    <string name="choose_another">Choose another</string>
+    <string name="found_in_your_nova">Found in your Nova backup</string>
+    <string name="android_wants_your_ok">Android wants your OK for each widget in a new launcher. They keep their places here.</string>
+    <string name="copy_the_names_of">Copy the names of settings that didn\'t come over</string>
+    <string name="only_the_names_like">Only the names, like \"desktop_lock\". No values, and no apps.</string>
+    <string name="this_replaces_your_home">This replaces your home screen here. You can undo it in Settings, Backup and import.</string>
+    <string name="use_it">Use it</string>
+
+    <!-- HomeActivity.kt -->
+    <string name="this_shortcut_no_longer">This shortcut no longer works</string>
+    <string name="shortcuts_work_once_this">Shortcuts work once this is your home app</string>
+    <string name="this_app_isnt_on">This app isn\'t on the phone</string>
+    <string name="it_may_be_moving">It may be moving or updating. You can keep its place, or take it off.</string>
+    <string name="take_it_off">Take it off</string>
+    <string name="that_app_is_gone">That app is gone</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="no_browser_on_this">No browser on this phone can do that</string>
+    <string name="no_apps_are_hidden">No apps are hidden</string>
+    <string name="private_space_needs_android">Private space needs Android 15</string>
+    <string name="android_shows_the_private">Android shows the private space only to your home app</string>
+    <string name="there_is_no_private">There is no private space on this phone</string>
+    <string name="cant_show_its_page">Can\'t show its page</string>
+    <string name="its_app_isnt_on">Its app isn\'t on the phone</string>
+    <string name="android_asks_for_your">Android asks for your OK the first time. Choose \"always allow\" there and it won\'t ask again. Some widgets then show their own options.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="this_widget_has_no">This widget has no settings</string>
+    <string name="it_goes_in_the">It goes in the first free place on your home screen.</string>
+    <string name="add_it">Add it</string>
+    <string name="tap_to_set_up">Tap to set up</string>
+    <string name="widgets_app">Widget\'s app</string>
+    <string name="isnt_here">isn\'t here</string>
+
+    <!-- HomeView.kt -->
+    <string name="search">Search</string>
+    <string name="folder_removed">Folder removed</string>
+    <string name="removed">Removed</string>
+    <string name="undo">Undo</string>
+    <string name="move_left">Move left</string>
+    <string name="set_as_main">Set as main</string>
+    <string name="the_home_button_now">The Home button now goes to this page</string>
+    <string name="add_page">Add page</string>
+    <string name="delete">Delete</string>
+    <string name="move_right">Move right</string>
+    <string name="widgets">Widgets</string>
+    <string name="settings">Settings</string>
+    <string name="thats_as_many_pages">That\'s as many pages as there can be</string>
+    <string name="this_is_the_only">This is the only page</string>
+    <string name="remove_this_page">Remove this page?</string>
+
+    <!-- ItemMenu.kt -->
+    <string name="choose_apps">Choose apps</string>
+    <string name="sort_a_to_z">Sort A to Z</string>
+    <string name="remove_folder">Remove folder</string>
+    <string name="add_to_home_screen">Add to home screen</string>
+    <string name="hide">Hide</string>
+    <string name="hidden_to_see_it">Hidden. To see it again: Settings, Hidden apps.</string>
+    <string name="app_info">App info</string>
+    <string name="unlock_the_home_screen">Unlock the home screen</string>
+
+    <!-- NovaImport.kt -->
+    <string name="your_icon_pack_isnt">Your icon pack isn\'t on this phone, so the apps\' own icons are used.</string>
+
+    <!-- Pickers.kt -->
+    <string name="find_an_app">Find an app</string>
+    <string name="done">Done</string>
+    <string name="open_an_app">Open an app</string>
+    <string name="open_an_apps_shortcut">Open an app\'s shortcut</string>
+    <string name="whose_shortcut">Whose shortcut?</string>
+    <string name="back_to_the_apps">Back to the app\'s own</string>
+    <string name="a_picture_from_the">A picture from the phone</string>
+    <string name="to_choose_from_an">To choose from an icon pack, add one in Settings, Icons.</string>
+    <string name="from_an_icon_pack">From an icon pack</string>
+    <string name="hue">Hue</string>
+    <string name="strength">Strength</string>
+    <string name="brightness">Brightness</string>
+    <string name="how_solid">How solid</string>
+    <string name="reset">Reset</string>
+    <string name="use_this_color">Use this color</string>
+
+    <!-- Prefs.kt -->
+    <string name="plain_slide">Plain slide</string>
+    <string name="fade">Fade</string>
+    <string name="zoom">Zoom</string>
+    <string name="cube">Cube</string>
+    <string name="inside_cube">Inside cube</string>
+    <string name="card_stack">Card stack</string>
+    <string name="flip">Flip</string>
+    <string name="revolving_door">Revolving door</string>
+    <string name="tilt">Tilt</string>
+    <string name="windmill">Windmill</string>
+    <string name="accordion">Accordion</string>
+    <string name="effect_throw">Throw</string>
+    <string name="no_background">No background</string>
+    <string name="circle">Circle</string>
+    <string name="squircle">Squircle</string>
+    <string name="rounded_square">Rounded square</string>
+    <string name="square">Square</string>
+    <string name="teardrop">Teardrop</string>
+    <string name="off">Off</string>
+    <string name="above_the_dock">Above the dock</string>
+    <string name="below_the_dock">Below the dock</string>
+    <string name="dots">Dots</string>
+    <string name="line">Line</string>
+    <string name="full_width">Full width</string>
+    <string name="floating_round_corners">Floating, round corners</string>
+    <string name="scroll_down">Scroll down</string>
+    <string name="pages_swiped_sideways">Pages, swiped sideways</string>
+    <string name="list_with_names">List with names</string>
+    <string name="at_the_top">At the top</string>
+    <string name="at_the_bottom">At the bottom</string>
+    <string name="opens_the_first_app">Opens the first app</string>
+    <string name="searches_the_web">Searches the web</string>
+    <string name="your_browsers_own">Your browser\'s own</string>
+    <string name="duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="google" translatable="false">Google</string>
+    <string name="startpage" translatable="false">Startpage</string>
+    <string name="brave_search" translatable="false">Brave Search</string>
+    <string name="bing" translatable="false">Bing</string>
+    <string name="ecosia" translatable="false">Ecosia</string>
+    <string name="qwant" translatable="false">Qwant</string>
+    <string name="kagi" translatable="false">Kagi</string>
+    <string name="another_one">Another one</string>
+    <string name="by_name">By name</string>
+    <string name="newest_first">Newest first</string>
+    <string name="most_used">Most used</string>
+    <string name="four_apps_in_a">Four apps, in a box</string>
+    <string name="four_apps_filling_it">Four apps, filling it</string>
+    <string name="nine_apps_in_a">Nine apps, in a box</string>
+    <string name="a_pile">A pile</string>
+    <string name="three_in_a_line">Three in a line</string>
+    <string name="only_the_first_app">Only the first app</string>
+    <string name="same_as_the_app">Same as the app icons</string>
+    <string name="phones_own_color">Phone\'s own color</string>
+    <string name="black_and_white">Black and white</string>
+    <string name="my_own_color">My own color</string>
+    <string name="same_as_the_phone">Same as the phone</string>
+    <string name="normal">Normal</string>
+    <string name="medium">Medium</string>
+    <string name="light">Light</string>
+    <string name="condensed">Condensed</string>
+    <string name="serif">Serif</string>
+    <string name="typewriter">Typewriter</string>
+    <string name="the_phones_own">The phone\'s own</string>
+    <string name="grow_from_the_icon">Grow from the icon</string>
+    <string name="slide_up">Slide up</string>
+    <string name="none">None</string>
+    <string name="follow_the_phone">Follow the phone</string>
+    <string name="always_dark">Always dark</string>
+    <string name="always_light">Always light</string>
+    <string name="a_dot">A dot</string>
+    <string name="how_many">How many</string>
+    <string name="top_right">Top right</string>
+    <string name="top_left">Top left</string>
+    <string name="bottom_right">Bottom right</string>
+    <string name="bottom_left">Bottom left</string>
+    <string name="double_tap">Double tap</string>
+    <string name="swipe_up_with_two">Swipe up with two fingers</string>
+    <string name="swipe_down_with_two">Swipe down with two fingers</string>
+    <string name="pinch_in">Pinch in</string>
+    <string name="spread_two_fingers">Spread two fingers</string>
+    <string name="turn_two_fingers_clockwise">Turn two fingers clockwise</string>
+    <string name="turn_two_fingers_counterclockwise">Turn two fingers counterclockwise</string>
+    <string name="double_tap_then_swipe">Double tap, then swipe up</string>
+    <string name="double_tap_then_swipe_down">Double tap, then swipe down</string>
+    <string name="home_button_when_you">Home button, when you are already home</string>
+    <string name="back_button_on_the">Back button, on the home screen</string>
+
+    <!-- Preview.kt -->
+    <string name="games">Games</string>
+    <string name="an_app_with_a">An app with a long name</string>
+    <string name="october">October</string>
+    <string name="clear_tonight">Clear tonight</string>
+
+    <!-- Results.kt -->
+    <string name="copied">Copied</string>
+
+    <!-- Words.kt -->
+    <string name="language">Language</string>
+    <string name="english" translatable="false">English</string>
+    <string name="hebrew" translatable="false">עברית</string>
+
+    <!-- SettingsActivity.kt -->
+    <string name="home_screen">Home screen</string>
+    <string name="grid_icons_pages_search">Grid, icons, pages, search bar</string>
+    <string name="dock">Dock</string>
+    <string name="the_row_of_icons">The row of icons at the bottom</string>
+    <string name="corners_space_overlapping">Corners, space, overlapping</string>
+    <string name="folders">Folders</string>
+    <string name="how_they_look_and">How they look, and folders that look like one app</string>
+    <string name="your_list_of_apps">Your list of apps, and its tabs</string>
+    <string name="apps_the_web_sums">Apps, the web, sums and units</string>
+    <string name="keep_apps_out_of">Keep apps out of sight</string>
+    <string name="gestures">Gestures</string>
+    <string name="what_swipes_taps_and">What swipes, taps and pinches do</string>
+    <string name="notification_dots">Notification dots</string>
+    <string name="marks_on_apps_with">Marks on apps with notifications</string>
+    <string name="icons">Icons</string>
+    <string name="icon_packs_shapes_names">Icon packs, shapes, names you changed</string>
+    <string name="look_and_feel">Look and feel</string>
+    <string name="colors_dark_mode_animations">Colors, dark mode, animations, language</string>
+    <string name="backup_and_import">Backup and import</string>
+    <string name="save_restore_bring_in">Save, restore, bring in Nova</string>
+    <string name="about">About</string>
+    <string name="privacy_and_what_it">Privacy, and what it is made with</string>
+    <string name="no_ads_no_tracking">No ads, no tracking and no internet access. Everything stays on your phone.</string>
+    <string name="open_source_parts">Open-source parts</string>
+    <string name="back">Back</string>
+    <string name="until_you_do_it">Until you do, it opens like any other app</string>
+    <string name="no_setting_with_that">No setting with that name.</string>
+    <string name="search_settings">Search settings</string>
+    <string name="grid">Grid</string>
+    <string name="columns">Columns</string>
+    <string name="icons_side_by_side">Icons side by side</string>
+    <string name="rows">Rows</string>
+    <string name="icons_from_top_to">Icons from top to bottom</string>
+    <string name="half_steps">Half steps</string>
+    <string name="place_icons_and_widgets">Place icons and widgets halfway between two grid places</string>
+    <string name="icons_and_names">Icons and names</string>
+    <string name="icon_size">Icon size</string>
+    <string name="show_app_names">Show app names</string>
+    <string name="name_size">Name size</string>
+    <string name="name_color">Name color</string>
+    <string name="shadow_behind_names">Shadow behind names</string>
+    <string name="easier_to_read_on">Easier to read on a bright wallpaper</string>
+    <string name="space_around_the_icons">Space around the icons</string>
+    <string name="left_and_right">Left and right</string>
+    <string name="top">Top</string>
+    <string name="bottom_above_the_dock">Bottom, above the dock</string>
+    <string name="pages">Pages</string>
+    <string name="animation_between_pages">Animation between pages</string>
+    <string name="endless_pages">Endless pages</string>
+    <string name="swiping_past_the_last">Swiping past the last page brings you to the first</string>
+    <string name="page_indicator">Page indicator</string>
+    <string name="shows_which_page_you">Shows which page you are on</string>
+    <string name="wallpaper_moves_with_the">Wallpaper moves with the pages</string>
+    <string name="needs_a_wallpaper_wider">Needs a wallpaper wider than the screen</string>
+    <string name="search_bar">Search bar</string>
+    <string name="show_a_search_bar">Show a search bar</string>
+    <string name="tap_it_to_search">Tap it to search your apps</string>
+    <string name="lock_the_layout">Lock the layout</string>
+    <string name="nothing_can_be_moved">Nothing can be moved, added or removed until you turn this off</string>
+    <string name="add_new_apps_to">Add new apps to the home screen</string>
+    <string name="each_app_you_install">Each app you install gets an icon here</string>
+    <string name="hide_the_status_bar">Hide the status bar</string>
+    <string name="the_clock_and_battery">The clock and battery at the top</string>
+    <string name="darken_behind_the_status">Darken behind the status bar</string>
+    <string name="show_the_dock">Show the dock</string>
+    <string name="icons_in_the_dock">Icons in the dock</string>
+    <string name="dock_pages">Dock pages</string>
+    <string name="with_more_than_one">With more than one, swipe the dock sideways</string>
+    <string name="endless_dock_pages">Endless dock pages</string>
+    <string name="background">Background</string>
+    <string name="shape">Shape</string>
+    <string name="color">Color</string>
+    <string name="round_corners">Round corners</string>
+    <string name="space">Space</string>
+    <string name="above_and_below_the">Above and below the icons</string>
+    <string name="under_the_dock">Under the dock</string>
+    <string name="lifts_the_dock_off">Lifts the dock off the bottom edge</string>
+    <string name="n0_is_square_widgets">0 is square. Widgets that bring their own shape keep it.</string>
+    <string name="space_around_widgets">Space around widgets</string>
+    <string name="one_widget_can_also">One widget can also go without it: hold it, then No margin</string>
+    <string name="let_widgets_overlap">Let widgets overlap</string>
+    <string name="then_hold_a_widget">Then hold a widget and choose To front or To back</string>
+    <string name="to_change_a_widgets">To change a widget\'s size, hold it and let go, then pull its edges.</string>
+    <string name="layout">Layout</string>
+    <string name="style">Style</string>
+    <string name="how_many_fit_on">How many fit on the screen</string>
+    <string name="space_left_and_right">Space left and right</string>
+    <string name="sort_apps">Sort apps</string>
+    <string name="most_used_apps_at">Most used apps at the top</string>
+    <string name="counted_only_on_this">Counted only on this phone. Hidden apps never show.</string>
+    <string name="letters_along_the_side">Letters along the side</string>
+    <string name="slide_over_them_to">Slide over them to jump to a letter</string>
+    <string name="lines_for_long_names">Lines for long names</string>
+    <string name="tabs_and_folders">Tabs and folders</string>
+    <string name="show_tabs">Show tabs</string>
+    <string name="folders_first">Folders first</string>
+    <string name="off_folders_are_sorted">Off, folders are sorted among the apps</string>
+    <string name="animation_between_tabs">Animation between tabs</string>
+    <string name="endless_tabs">Endless tabs</string>
+    <string name="swiping_past_the_last_tab">Swiping past the last tab brings you to the first</string>
+    <string name="to_make_a_tab">To make a tab or a folder, tap the three dots in the drawer.</string>
+    <string name="background_color_light_mode">Background color, light mode</string>
+    <string name="background_color_dark_mode">Background color, dark mode</string>
+    <string name="close_after_opening_an">Close after opening an app</string>
+    <string name="remember_my_place">Remember my place</string>
+    <string name="opens_at_the_tab">Opens at the tab and place where you left it</string>
+    <string name="show_private_space_while">Show private space while locked</string>
+    <string name="off_its_tab_shows">Off, its tab shows only while it is open. You can still open it with a gesture.</string>
+    <string name="recent_and_new_apps">Recent and new apps</string>
+    <string name="tap_the_search_bar">Tap the search bar to see the apps you opened last, and new or updated ones</string>
+    <string name="shortcuts_inside_apps">Shortcuts inside apps</string>
+    <string name="like_a_chat_a">Like a chat, a playlist or a new note</string>
+    <string name="open_the_keyboard_with">Open the keyboard with the drawer</string>
+    <string name="apps_are_found_by">Apps are found by their name, by names you gave them, by their folder\'s name, and by what they can do. Try browser or camera.</string>
+    <string name="the_web">The web</string>
+    <string name="search_the_web_too">Search the web too</string>
+    <string name="under_the_apps_it">Under the apps it finds. Your browser opens with the results.</string>
+    <string name="search_engine">Search engine</string>
+    <string name="your_browsers_own_is">Your browser\'s own is the one you chose there. If it doesn\'t offer that, DuckDuckGo opens.</string>
+    <string name="enter_on_the_keyboard">Enter on the keyboard</string>
+    <string name="answers">Answers</string>
+    <string name="sums_and_units">Sums and units</string>
+    <string name="type_18_of_240">Type 18% of 240 or 5 ft 3 in to cm, and the answer is at the top. Tap it to copy.</string>
+    <string name="worked_out_on_your">Worked out on your phone, without internet. Currencies aren\'t included, since their rates change every day.</string>
+    <string name="on_the_home_screen">On the home screen</string>
+    <string name="what_a_folder_shows">What a folder shows</string>
+    <string name="background_shape">Background shape</string>
+    <string name="behind_the_small_icons">Behind the small icons</string>
+    <string name="background_color">Background color</string>
+    <string name="thin_frame">Thin frame</string>
+    <string name="a_fine_line_around">A fine line around folders, closed and open</string>
+    <string name="folders_that_look_like">Folders that look like one app</string>
+    <string name="make_new_folders_this">Make new folders this way</string>
+    <string name="shows_the_first_app">Shows the first app. Tap opens that app, swipe up opens the folder.</string>
+    <string name="to_change_a_folder">To change a folder you already have, hold it, tap Edit, and turn on \"Looks like one app\".</string>
+    <string name="when_it_opens">When it opens</string>
+    <string name="most_columns">Most columns</string>
+    <string name="small_folders_stay_small">Small folders stay small: four apps open as a box, five as 3 and 2</string>
+    <string name="show_the_folders_name">Show the folder\'s name</string>
+    <string name="choose_apps_to_hide">Choose apps to hide</string>
+    <string name="none_hidden">None hidden</string>
+    <string name="put_a_hidden_app">Put a hidden app on the home screen</string>
+    <string name="on_its_own_or">On its own, or inside a folder</string>
+    <string name="which_app">Which app?</string>
+    <string name="hidden_apps_dont_show">Hidden apps don\'t show in the drawer, in search or in suggestions.</string>
+    <string name="how_to_open_them">How to open them</string>
+    <string name="open_with_a_gesture">Open with a gesture</string>
+    <string name="choose_a_swipe_or">Choose a swipe or tap on the home screen that shows them</string>
+    <string name="open_with_a_secret">Open with a secret word</string>
+    <string name="type_a_word_of">Type a word of your choice in app search to show them</string>
+    <string name="privacy">Privacy</string>
+    <string name="ask_for_your_fingerprint">Ask for your fingerprint or PIN</string>
+    <string name="before_hidden_apps_are">Before hidden apps are shown, and before this page opens</string>
+    <string name="no_notification_dots_on">No notification dots on hidden apps</string>
+    <string name="leave_out_their_widgets">Leave out their widgets</string>
+    <string name="they_wont_show_in">They won\'t show in the list of widgets</string>
+    <string name="android_still_shows_hidden">Android still shows hidden apps in recent apps and in the phone\'s own settings. No launcher can change that.</string>
+    <string name="one_finger">One finger</string>
+    <string name="double_tap_on_apps">Double tap on apps too</string>
+    <string name="apps_then_open_a">Apps then open a moment later, to see if a second tap comes</string>
+    <string name="two_fingers">Two fingers</string>
+    <string name="buttons">Buttons</string>
+    <string name="an_app_or_folder">An app or folder can have its own swipe too: hold it, then tap Edit. These gestures work anywhere on the home screen, over apps too.</string>
+    <string name="permission">Permission</string>
+    <string name="lock_screen_recent_apps">Lock screen, recent apps and power menu</string>
+    <string name="allowed">Allowed</string>
+    <string name="these_three_need_androids">These three need Android\'s accessibility permission. It isn\'t used for anything else, and can\'t read your screen.</string>
+    <string name="allow">Allow</string>
+    <string name="icon_pack">Icon pack</string>
+    <string name="choose_one_you_installed">Choose one you installed, or add one from a file</string>
+    <string name="icon_shape">Icon shape</string>
+    <string name="reshape_old_icons">Reshape old icons</string>
+    <string name="puts_icons_without_a">Puts icons without a shape on a white one, so all match</string>
+    <string name="names">Names</string>
+    <string name="font_of_app_names">Font of app names</string>
+    <string name="change_an_apps_name">Change an app\'s name or icon</string>
+    <string name="none_changed_yet">None changed yet</string>
+    <string name="to_change_one_apps">To change one app\'s name or icon, hold it and tap Edit name and icon.</string>
+    <string name="accent_color">Accent color</string>
+    <string name="for_buttons_and_switches">For buttons and switches. The phone\'s own comes from your wallpaper.</string>
+    <string name="for_buttons_and_switches_2">For buttons and switches</string>
+    <string name="pick_any_color">Pick any color</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="for_the_drawer_folders">For the drawer, folders, menus and settings</string>
+    <string name="animations">Animations</string>
+    <string name="speed">Speed</string>
+    <string name="higher_is_faster">Higher is faster</string>
+    <string name="when_an_app_opens">When an app opens</string>
+    <string name="vibration">Vibration</string>
+    <string name="a_light_tick_when">A light tick when you hold or drag things</string>
+    <string name="glass">Glass</string>
+    <string name="blur_the_background">Blur the background</string>
+    <string name="behind_the_drawer_and">Behind the drawer and open folders</string>
+    <string name="not_available_right_now">Not available right now. It needs Android 12, and battery saver turns it off.</string>
+    <string name="blur_strength">Blur strength</string>
+    <string name="screen">Screen</string>
+    <string name="rotate_with_the_phone">Rotate with the phone</string>
+    <string name="notification_access">Notification access</string>
+    <string name="needed_to_know_which">Needed to know which apps have notifications. What they say is never read.</string>
+    <string name="look">Look</string>
+    <string name="show">Show</string>
+    <string name="size">Size</string>
+    <string name="corner_of_the_icon">Corner of the icon</string>
+    <string name="show_on_folders">Show on folders</string>
+    <string name="when_an_app_inside">When an app inside has notifications</string>
+    <string name="a_folder_that_looks">A folder that looks like one app only shows that app\'s dot, and a folder with a lock shows none.</string>
+    <string name="from_nova">From Nova</string>
+    <string name="bring_in_a_nova">Bring in a Nova backup</string>
+    <string name="pages_folders_widgets_hidden">Pages, folders, widgets, hidden apps and settings</string>
+    <string name="this_launcher">This launcher</string>
+    <string name="save_a_backup">Save a backup</string>
+    <string name="everything_in_one_file">Everything in one file. It also lists your hidden apps.</string>
+    <string name="restore_a_backup">Restore a backup</string>
+    <string name="replaces_your_home_screen">Replaces your home screen and settings</string>
+    <string name="include_in_the_phones">Include in the phone\'s backup</string>
+    <string name="when_the_phone_backs">When the phone backs up its apps, or moves them to a new phone. Your list of hidden apps goes with it.</string>
+    <string name="undo_the_last_import">Undo the last import</string>
+    <string name="go_back">Go back?</string>
+    <string name="your_home_screen_and">Your home screen and settings return to how they were before the last import or restore. Widgets need a tap to turn on again.</string>
+    <string name="go_back_2">Go back</string>
+    <string name="the_saved_copy_cant">The saved copy can\'t be read</string>
+    <string name="reset_all_settings">Reset all settings</string>
+    <string name="your_home_screen_folders">Your home screen, folders and hidden apps stay</string>
+    <string name="reset_all_settings_2">Reset all settings?</string>
+    <string name="your_home_screen_hidden">Your home screen, hidden apps, tabs, and the names and icons you changed stay as they are.</string>
+    <string name="show_hidden_apps_with">Show hidden apps with</string>
+    <string name="no_gesture">No gesture</string>
+    <string name="from_a_file">From a file</string>
+    <string name="add_from_a_file">Add from a file</string>
+    <string name="an_icon_packs_apk">An icon pack\'s APK file. It isn\'t installed.</string>
+    <string name="remove_a_pack_added">Remove a pack added from a file</string>
+    <string name="icon_packs_are_apps">Icon packs are apps. Search for \"icon pack\" in your app store: once one is installed, it shows up here by itself.</string>
+    <string name="names_and_icons">Names and icons</string>
+    <string name="another_search_engine">Another search engine</string>
+    <string name="search_for_something_on">Search for something on its site and copy the address of the results. Put %s where your words were.</string>
+    <string name="it_has_to_start">It has to start with https:// and have %s in it</string>
+    <string name="secret_word">Secret word</string>
+    <string name="type_this_word_in">Type this word in app search and your hidden apps open. Leave it empty to turn this off.</string>
+    <string name="for_example_sunrise">For example: sunrise</string>
+    <string name="android_says_restricted_setting">Android says \"Restricted setting\"?</string>
+    <string name="tap_here_then_the">Tap here, then the three dots at the top, then \"Allow restricted settings\"</string>
+    <string name="on_its_own">On its own</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="the_backup_couldnt_be">The backup couldn\'t be saved there</string>
+    <string name="restore_this_backup">Restore this backup?</string>
+    <string name="it_takes_the_place">It takes the place of your home screen and settings now.</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Restored</string>
+    <string name="that_isnt_a_backup">That isn\'t a backup from this launcher</string>
+
+    <!-- Widgets.kt -->
+    <string name="find_a_widget">Find a widget</string>
+    <string name="launcher_shortcut">Launcher shortcut</string>
+    <string name="an_icon_that_opens">An icon that opens the drawer, locks the screen and more</string>
+    <string name="what_should_it_do">What should it do?</string>
+    <string name="options">Options</string>
+    <string name="to_front">To front</string>
+    <string name="to_back">To back</string>
+    <string name="add_margin">Add margin</string>
+    <string name="no_margin">No margin</string>
+
+    <!-- SettingsActivity, the log -->
+    <string name="if_something_goes_wrong">If something goes wrong</string>
+    <string name="keep_a_log_of">Keep a log of problems</string>
+    <string name="it_stays_on_this">It stays on this phone, and nobody gets it unless you send it. It leaves out app names and what you type.</string>
+    <string name="view_the_log">View the log</string>
+    <string name="read_it_share_it">Read it, share it or save it as a file</string>
+    <string name="the_log">The log</string>
+    <string name="share">Share</string>
+    <string name="save_as_a_file">Save as a file</string>
+    <string name="log_saved">Log saved</string>
+    <string name="the_log_couldnt_be">The log couldn\'t be saved there</string>
+
+    <!-- With something put in -->
+    <string name="turn_on_in_list">Turn on \"%s\" in this list, then try again</string>
+    <string name="in_degrees">%s (degrees)</string>
+    <string name="search_the_web_for">Search the web for \"%s\"</string>
+    <string name="search_with">Search %1$s for \"%2$s\"</string>
+    <string name="edit_the_tab">Edit the \"%s\" tab</string>
+    <string name="welcome">Welcome to %s</string>
+    <string name="cant_be_opened">%s can\'t be opened</string>
+    <string name="add_this">Add \"%s\"?</string>
+    <string name="set_up">Set up %s</string>
+    <string name="set_up_this_widget">Set up this widget</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="added_to_page">Added to page %d</string>
+    <string name="is_on">%s, on</string>
+    <string name="is_off">%s, off</string>
+    <string name="no_shortcuts">%s has no shortcuts</string>
+    <string name="search_icons">Search %d icons</string>
+    <string name="answer_copy">%1$s %2$s. Copy</string>
+    <string name="version">Version %s beta</string>
+    <string name="use_as_home">Use %s as your home screen</string>
+    <string name="typing_shows_them">Typing \"%s\" in app search shows them</string>
+    <string name="back_to_how_it_was">Back to how it was on %s</string>
+    <string name="now_does">%1$s (now: %2$s)</string>
+    <string name="in_folder">In \"%s\"</string>
+    <string name="in_cover_folder">In \"%s\", looks like one app</string>
+    <string name="screen_service">Launcher gestures: lock screen and recent apps</string>
+    <string name="screen_service_about">Lets a gesture lock the screen, show recent apps or open the power menu. It can\'t read your screen.</string>
+
+    <!-- Counted -->
+    <plurals name="pages">
+        <item quantity="one">1 page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="apps">
+        <item quantity="one">1 app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">1 folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="widgets">
+        <item quantity="one">1 widget</item>
+        <item quantity="other">%d widgets</item>
+    </plurals>
+    <plurals name="shortcuts">
+        <item quantity="one">1 shortcut</item>
+        <item quantity="other">%d shortcuts</item>
+    </plurals>
+    <plurals name="settings">
+        <item quantity="one">1 setting</item>
+        <item quantity="other">%d settings</item>
+    </plurals>
+    <plurals name="hidden_apps">
+        <item quantity="one">1 hidden app</item>
+        <item quantity="other">%d hidden apps</item>
+    </plurals>
+    <plurals name="apps_changed">
+        <item quantity="one">1 app changed</item>
+        <item quantity="other">%d apps changed</item>
+    </plurals>
+    <plurals name="turn_on_widgets">
+        <item quantity="one">Turn on your widget?</item>
+        <item quantity="other">Turn on your %d widgets?</item>
+    </plurals>
+    <plurals name="goes_with_page">
+        <item quantity="one">What is on it goes with it: 1 thing. The apps stay on the phone.</item>
+        <item quantity="other">What is on it goes with it: %d things. The apps stay on the phone.</item>
+    </plurals>
+    <plurals name="lost">
+        <item quantity="one">1 thing of a kind only Nova has couldn\'t come over.</item>
+        <item quantity="other">%d things of a kind only Nova has couldn\'t come over.</item>
+    </plurals>
+</resources>

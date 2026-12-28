@@ -1,0 +1,116 @@
+# Made by tools/units.py from Unicode CLDR 48. Copyright (c) Unicode, Inc., under the Unicode License v3 (UNITS-LICENSE.txt).
+meter	length	1	0		foot	meter	meters	מטר	מטרים	mmetermetersמטרמטריםמ׳metremetres
+kilometer	length	1000	0		mile	kilometer	kilometers	קילומטר	קילומטרים	kmkmskilometerkilometersקילומטריםקילומטרק״מkilometrekilometres
+centimeter	length	1/100	0		inch	centimeter	centimeters	סנטימטר	סנטימטרים	cmcentimetercentimetersסנטימטריםסנטימטרס״מcentimetrecentimetres
+millimeter	length	1/1000	0		inch	millimeter	millimeters	מילימטר	מילימטרים	mmmillimetermillimetersמילימטריםמילימטרמ״ממ″מmillimetremillimetres
+micrometer	length	1/1000000	0		millimeter	micrometer	micrometers	מיקרומטר	מיקרומטרים	umµmμmmicronmicronsmicrometermicrometersμmetersמיקרומטריםמיקרומטרmicrometremicrometresμmetres
+nanometer	length	1/1000000000	0		micrometer	nanometer	nanometers	ננומטר	ננומטרים	nmnanometernanometersננומטריםננומטרnanometrenanometres
+inch	length	127/5000	0		centimeter	inch	inches	אינץ׳	אינץ׳	in"″”inchinchesאינץ׳
+foot	length	381/1250	0		meter	foot	feet	רגל	רגל	ft'′’footfeetרגל
+yard	length	1143/1250	0		meter	yard	yards	יארד	יארד	ydydsyardyardsיארד
+mile	length	201168/125	0		kilometer	mile	miles	מייל	מייל	mimilemilesמייל
+nautical-mile	length	1852	0		kilometer	nautical mile	nautical miles	מייל ימי	מייל ימי	nminautical milenautical milesמייל ימימ״י
+light-year	length	9460730472580800	0		kilometer	light year	light years	שנות אור	שנות אור	lylight yearlight yearslight yrsשנות אורשנת אור
+astronomical-unit	length	149597870700	0		kilometer	astronomical unit	astronomical units	יחידה אסטרונומית	יחידות אסטרונומיות	auastronomical unitastronomical unitsיחידות אסטרונומיותיחידה אסטרונומית
+kilogram	mass	1	0		pound	kilogram	kilograms	קילוגרם	קילוגרם	kgkgskilokiloskilogramkilogramsקילוגרםק״ג
+gram	mass	1/1000	0		ounce	gram	grams	גרם	גרם	ggrgmgramgramsגרםגר׳
+milligram	mass	1/1000000	0		gram	milligram	milligrams	מיליגרם	מיליגרם	mgmilligrammilligramsמיליגרםמ״ג
+microgram	mass	1/1000000000	0		milligram	microgram	micrograms	מיקרוגרם	מיקרוגרם	mcgugµgμgmicrogrammicrogramsמיקרוגרםמק״ג
+tonne	mass	1000	0		kilogram	metric ton	metric tons	טון מטרי	טון מטרי	tmtmetric tonmetric tonsטון מטריטון מ׳tonne
+pound	mass	45359237/100000000	0		kilogram	pound	pounds	פאונד	פאונד	lblbspoundpoundsפאונד
+ounce	mass	45359237/1600000000	0		gram	ounce	ounces	אונקיה	אונקיות	ozounceouncesאונקיותאונקיה
+stone	mass	317514659/50000000	0		kilogram	stone	stones	סטון	סטון	ststonestonesסטון
+ton	mass	45359237/50000	0		tonne	ton	tons	טונה	טונות	us tonus tonsshort tonshort tonstontonstnטונותטונהט׳
+carat	mass	1/5000	0		gram	carat	carats	קרט	קרט	ctcaratcaratscdקרט
+celsius	temperature	1	5463/20		fahrenheit	degree Celsius	degrees Celsius	מעלת צלזיוס	מעלות צלזיוס	c°ccentigradedegree celsiusdegrees celsiusdeg. cמעלות צלזיוסמעלת צלזיוסcelsius
+fahrenheit	temperature	5/9	45967/180		celsius	degree Fahrenheit	degrees Fahrenheit	מעלת פרנהייט	מעלות פרנהייט	f°fdegree fahrenheitdegrees fahrenheitdeg. fמעלות פרנהייטמעלת פרנהייטfahrenheit
+kelvin	temperature	1	0		celsius	kelvin	kelvins	קלווין	קלווין	kkelvinkelvinsמעלות קלוויןקלווין
+liter	volume	1/1000	0		gallon	liter	liters	ליטר	ליטר	lltrliterlitersליטרל׳litrelitres
+milliliter	volume	1/1000000	0		fluid-ounce	milliliter	milliliters	מיליליטר	מיליליטר	mlccmillilitermillilitersמיליליטרמ״לmillilitremillilitres
+centiliter	volume	1/100000	0		milliliter	centiliter	centiliters	סנטיליטר	סנטיליטר	clcentilitercentilitersסנטיליטרcentilitrecentilitres
+deciliter	volume	1/10000	0		milliliter	deciliter	deciliters	דציליטר	דציליטר	dldeciliterdecilitersדציליטרדצ״לdecilitredecilitres
+cubic-meter	volume	1	0		liter	cubic meter	cubic meters	מטר מעוקב	מטר מעוקב	m3cbmcu mcubic metercubic metersמטר מעוקבמ"קcubic metrecubic metres
+cubic-centimeter	volume	1/1000000	0		milliliter	cubic centimeter	cubic centimeters	סנטימטר מעוקב	סנטימטר מעוקב	cm3cubic centimetercubic centimetersסנטימטר מעוקבסמ״קcubic centimetrecubic centimetres
+cubic-foot	volume	55306341/1953125000	0		liter	cubic foot	cubic feet	רגל מעוקב	רגל מעוקב	ft3cu ftcubic footcubic feetfeet3רגל מעוקב
+cubic-inch	volume	2048383/125000000000	0		milliliter	cubic inch	cubic inches	אינץ׳ מעוקב	אינץ׳ מעוקב	in3cu incubic inchcubic inchesinches3אינץ׳ מעוקב
+gallon	volume	473176473/125000000000	0		liter	gallon	gallons	גלון	גלונים	galgalsgallongallonsגלוןגלוניםגל׳
+gallon-imperial	volume	454609/100000000	0		liter	Imp. gallon	Imp. gallons	גלון אימפריאלי	גלון אימפריאלי	uk gallonuk gallonsimperial gallonimperial gallonsuk galimp. gallonimp. gallonsimp. galgal imp.גלון אימפריאליגלון בריטיgallon imperial
+quart	volume	473176473/500000000000	0		liter	quart	quarts	קווארטה	קווארטות	qtquartquartsqtsקווארטותקווארטה
+pint	volume	473176473/1000000000000	0		milliliter	pint	pints	פינט	פינט	ptpintpintsפינט
+pint-imperial	volume	454609/800000000	0		milliliter	pint Imperial	pints Imperial			uk pintuk pintsimperial pintimperial pintspint imperialpints imperialpt imp.
+cup	volume	473176473/2000000000000	0		milliliter	cup	cups	כוס	כוסות	cupcupsכוסכוסותכ׳
+fluid-ounce	volume	473176473/16000000000000	0		milliliter	fluid ounce	fluid ounces	אונקיית נוזלים	אונקיות נוזלים	fl ozflozfl. ozfluid ouncefluid ouncesאונקיות נוזליםאונקיית נוזלים
+tablespoon	volume	473176473/32000000000000	0		milliliter	tablespoon	tablespoons	כפות	כפות	tbsptbstablespoontablespoonsכפותכפ׳
+teaspoon	volume	157725491/32000000000000	0		milliliter	teaspoon	teaspoons	כפית	כפיות	tspteaspoonteaspoonsכפיותכפיתכפי׳
+barrel	volume	9936705933/62500000000	0		liter	barrel	barrels	חבית	חביות	bblbarrelbarrelsחביותחבית
+square-meter	area	1	0		square-foot	square meter	square meters	מטר רבוע	מטר רבוע	m2sqmsq msquare metersquare metersmeters2מטר רבועמ״רsq metersq meterssquare metresquare metresmetres2sq metresq metres
+square-kilometer	area	1000000	0		square-mile	square kilometer	square kilometers	קילומטר רבוע	קילומטר רבוע	km2sq kmsqkmsquare kilometersquare kilometersקילומטר רבועקמ״רsq kilometersq kilometerssquare kilometresquare kilometressq kilometresq kilometres
+square-centimeter	area	1/10000	0		square-inch	square centimeter	square centimeters	סנטימטר רבוע	סנטימטר רבוע	cm2sq cmsquare centimetersquare centimetersסנטימטר רבועסמ״רsq centimetersq centimeterssquare centimetresquare centimetressq centimetresq centimetres
+square-foot	area	145161/1562500	0		square-meter	square foot	square feet	רגל רבועה	רגל רבועה	ft2sqftsq ftsquare footsquare feetsq feetרגל רבועהsq foot
+square-inch	area	16129/25000000	0		square-centimeter	square inch	square inches	אינץ׳ רבוע	אינץ׳ רבוע	in2sq insquare inchsquare inchesinches2אינץ׳ רבועsq inchsq inches
+square-yard	area	1306449/1562500	0		square-meter	square yard	square yards	יארד רבוע	יארד רבוע	yd2sq ydsquare yardsquare yardsyards2יארד רבועsq yardsq yards
+square-mile	area	40468564224/15625	0		square-kilometer	square mile	square miles	מייל רבוע	מייל רבוע	mi2sq misquare milesquare milessq milesמייל רבועsq mile
+acre	area	316160658/78125	0		square-meter	acre	acres	אקר	אקר	acacreacresאקר
+hectare	area	10000	0		acre	hectare	hectares	הקטאר	הקטאר	hahectarehectaresהקטאר
+dunam	area	1000	0		square-meter	dunam	dunams	דונם	דונם	dunamsdunamדונם
+kilometer-per-hour	speed	5/18	0		mile-per-hour	kilometer per hour	kilometers per hour	קילומטר לשעה	קילומטר לשעה	km/hkmhkphkmphkilometer per hourkilometers per hourkm/hourקילומטר לשעהקמ״שkilometre per hourkilometres per hourkilometer/hourkilometers/hourkilometre/hourkilometres/hour
+mile-per-hour	speed	1397/3125	0		kilometer-per-hour	mile per hour	miles per hour	מייל לשעה	מייל לשעה	mphmi/hmile per hourmiles per hourmiles/hourמייל לשעהmile/hour
+meter-per-second	speed	1	0		kilometer-per-hour	meter per second	meters per second	מטר לשנייה	מטר לשנייה	m/smpsmeter per secondmeters per secondmeters/secמטר לשנייהמ׳/שנ׳metre per secondmetres per secondmetres/secmeter/secondmeters/secondmetre/secondmetres/second
+knot	speed	463/900	0		kilometer-per-hour	knot	knots	קשר	קשר	knktktsknotknotsקשר
+second	duration	1	0		minute	second	seconds	שניה	שניות	ssecsecssecondsecondsשניותשניהשנ׳
+millisecond	duration	1/1000	0		second	millisecond	milliseconds	אלפית שנייה	אלפיות שנייה	msmsecmillisecondmillisecondsmillisecsאלפיות השניהאלפית שנייהאלפיות שנייה
+minute	duration	60	0		hour	minute	minutes	דקה	דקות	minminsminuteminutesדקותדקהדק׳
+hour	duration	3600	0		minute	hour	hours	שעות	שעות	hhrhrshourhoursשעותשע׳שעה
+day	duration	86400	0		hour	day	days	ימים	ימים	ddaydaysיוםימיםימ׳
+week	duration	604800	0		day	week	weeks	שבועות	שבועות	wkwksweekweeksשבועותשבוע
+month	duration	2629800	0	r	day	month	months	חודש	חודשים	momonthmonthsmthmthsחודשחודשיםח׳
+year	duration	31557600	0	r	day	year	years	שנים	שנים	yryrsyearyearsשניםשנה
+decade	duration	315576000	0	r	year	decade	decades	עשורים	עשורים	decadedecadesdecעשוריםעשור
+century	duration	3155760000	0	r	year	century	centuries	מאות	מאות	centurycenturiesמאותמאה
+byte	digital	8	0		bit	byte	bytes	בייט	בייט	bytebytesבייט
+kilobyte	digital	8000	0		megabyte	kilobyte	kilobytes	קילו-בייט	קילו-בייט	kb=kBkilobytekilobyteskbyteקילו-בייט
+megabyte	digital	8000000	0		gigabyte	megabyte	megabytes	מגה-בייט	מגה-בייט	mbmegabytemegabytesmbyteמגה-בייט
+gigabyte	digital	8000000000	0		megabyte	gigabyte	gigabytes	ג׳יגה-בייט	ג׳יגה-בייט	gbgiggigsgigabytegigabytesgbyteג׳יגה-בייט
+terabyte	digital	8000000000000	0		gigabyte	terabyte	terabytes	טרה-בייט	טרה-בייט	tbterabyteterabytestbyteטרה-בייט
+petabyte	digital	8000000000000000	0		terabyte	petabyte	petabytes	פטה-בייט	פטה-בייט	pbpetabytepetabytespbyteפטה-בייט
+kibibyte	digital	8192	0		kilobyte	kibibyte	kibibytes			kibkibibytekibibytes
+mebibyte	digital	8388608	0		megabyte	mebibyte	mebibytes			mibmebibytemebibytes
+gibibyte	digital	8589934592	0		gigabyte	gibibyte	gibibytes			gibgibibytegibibytes
+tebibyte	digital	8796093022208	0		terabyte	tebibyte	tebibytes			tibtebibytetebibytes
+bit	digital	1	0		byte	bit	bits	ביט	ביט	bitbitsביט
+kilobit	digital	1000	0		kilobyte	kilobit	kilobits	קילוביט	קילוביט	=Kbkbitkilobitkilobitsקילוביט
+megabit	digital	1000000	0		megabyte	megabit	megabits	מגה-ביט	מגה-ביט	=Mbmbitmegabitmegabitsמגה-ביט
+gigabit	digital	1000000000	0		gigabyte	gigabit	gigabits	ג׳יגה-ביט	ג׳יגה-ביט	=Gbgbitgigabitgigabitsג׳יגה-ביט
+joule	energy	1	0		calorie	joule	joules	ג׳אול	ג׳אול	jjoulejoulesג׳אול
+kilojoule	energy	1000	0		kilocalorie	kilojoule	kilojoules	קילו ג׳אול	קילו ג׳אול	kjkilojoulekilojoulesקילו ג׳אול
+calorie	energy	523/125	0		joule	calorie	calories	קלוריה	קלוריות	calcaloriecaloriesקלוריותקלוריה
+kilocalorie	energy	4184	0		kilojoule	kilocalorie	kilocalories	קילו קלוריה	קילו קלוריות	kcalkcalskilocaloriekilocaloriesקילו קלוריותקילו קלוריה
+kilowatt-hour	energy	3600000	0		kilojoule	kilowatt hour	kilowatt-hours	קילוואט־שעה	קילוואט-שעה	kwhkilowatt hourkilowatt-hourskw-hourקילוואט־שעהקילוואט-שעהקוט״ש
+watt-hour	energy	3600	0		joule	watt-hour	watt-hours			whwatt-hourwatt-hourswatt hour
+british-thermal-unit-it	energy	52752792631/50000000	0		kilojoule	British thermal unit	British thermal units			btubtusbritish thermal unitbritish thermal unitsbtu-itbt-itbritish thermal unit it
+watt	power	1	0		horsepower	watt	watts	ואט	ואט	wwattwattsואט
+kilowatt	power	1000	0		horsepower	kilowatt	kilowatts	קילוואט	קילוואט	kwkilowattkilowattsקילוואט
+megawatt	power	1000000	0		kilowatt	megawatt	megawatts	מגה ואט	מגה ואט	=MWmegawattmegawattsmwמגה ואט
+horsepower	power	37284993579113511/50000000000000	0		kilowatt	horsepower	horsepower	כוח סוס	כוח סוס	hphorsepowerכוח סוסכ״ס
+pascal	pressure	1	0		kilopascal	pascal	pascals	פסקל	פסקל	papascalpascalsפסקל
+hectopascal	pressure	100	0		millibar	hectopascal	hectopascals	הקטופסקל	הקטופסקל	hpahectopascalhectopascalsהקטופסקל
+kilopascal	pressure	1000	0		pound-force-per-square-inch	kilopascal	kilopascals	קילו-פסקל	קילו-פסקל	kpakilopascalkilopascalsקילו-פסקל
+bar	pressure	100000	0		pound-force-per-square-inch	bar	bars	בר	בר	barsbarבר
+millibar	pressure	100	0		hectopascal	millibar	millibars	מיליבר	מיליבר	mbarmillibarmillibarsמיליבר
+pound-force-per-square-inch	pressure	8896443230521/1290320000	0		bar	pound-force per square inch	pounds-force per square inch	פאונד לאינץ׳ רבוע	פאונד לאינץ׳ רבוע	psipound-force per square inchpounds-force per square inchפאונד לאינץ׳ רבועpound force per square inchpound-force per sq inchpounds-force per sq inchpound-force/square inchpounds-force/square inchpound force/square inchpound-force/sq inchpounds-force/sq inch
+atmosphere	pressure	101325	0		bar	atmosphere	atmospheres	אטמוספרה	אטמוספרות	atmatmosphereatmospheresאטמוספירותאטמוספרהאטמוספרות
+millimeter-ofhg	pressure	26664477483/200000000	0		kilopascal	millimeter of mercury	millimeters of mercury	מילימטר כספית	מילימטר כספית	mmhgmm hgmillimeter of mercurymillimeters of mercuryמילימטר כספיתmillimeter ofhgmillimetre of mercurymillimetres of mercurymillimetre ofhg
+newton	force	1	0		pound-force	newton	newtons	ניוטון	ניוטון	nnewtonnewtonsניוטון
+pound-force	force	8896443230521/2000000000000	0		newton	pound of force	pounds of force	ליברת-כוח	ליברות-כוח	lbfpound of forcepounds of forcepound-forceליברת-כוחליברות-כוחpound force
+kilogram-force	force	196133/20000	0		newton	kilogram-force	kilograms-force	קילוגרם כוח	קילוגרם כוח	kgfkilogram-forcekilograms-forceקילוגרם כוחק״ג-כוחק"ג כוחkilogram force
+degree	angle	1/360	0		radian	degree	degrees	מעלות	מעלות	deg°degsdegreedegreesמעלות
+radian	angle	65501488/411557987	0		degree	radian	radians	רדיאנים	רדיאנים	radradsradianradiansרדיאנים
+revolution	angle	1	0		degree	revolution	revolutions	סיבוב	סיבובים	revturnturnsrevolutionrevolutionsסיבובסיבוביםס׳
+hertz	frequency	1	0		kilohertz	hertz	hertz	הרץ	הרץ	hzhertzהרץ
+kilohertz	frequency	1000	0		hertz	kilohertz	kilohertz	קילו-הרץ	קילו-הרץ	khzkilohertzקילו-הרץ
+megahertz	frequency	1000000	0		kilohertz	megahertz	megahertz	מגה-הרץ	מגה-הרץ	mhzmegahertzמגה-הרץ
+gigahertz	frequency	1000000000	0		megahertz	gigahertz	gigahertz	ג׳יגה-הרץ	ג׳יגה-הרץ	ghzgigahertzג׳יגה-הרץ
+liter-per-100-kilometer	consumption	1/100000000	0		mile-per-gallon	liter per 100 kilometers	liters per 100 kilometers	ליטר/100 ק״מ	ליטר/100 ק״מ	l/100kml/100 kml per 100 kmliters per 100 kmlitres per 100 kmliter per 100 kilometersliters per 100 kilometersליטר/100 ק״מל׳/100 ק״מliter per 100 kilometerlitre per 100 kilometreslitres per 100 kilometreslitre per 100 kilometreliters/100 kmlitres/100 kmliter/100 kilometersliters/100 kilometersliter/100 kilometerlitre/100 kilometreslitres/100 kilometreslitre/100 kilometre
+mile-per-gallon	consumption	48000000000/112903	0	i	liter-per-100-kilometer	mile per gallon	miles per gallon	מייל/גלון	מייל/גלון	mpgus mpgmile per gallonmiles per gallonmiles/galמייל/גלוןmile/gallonmiles/gallon
+mile-per-gallon-imperial	consumption	160934400000/454609	0	i	liter-per-100-kilometer	mile per Imp. gallon	miles per Imp. gallon	מייל/גלון אימפריאלי	מייל/גלון אימפריאלי	uk mpgmpg ukimperial mpgmile per imp. gallonmiles per imp. gallonmiles/gal imp.mpg imp.מייל/גלון אימפריאליmile per gallon imperialmile/imp. gallonmiles/imp. gallonmile/gallon imperial
+kilometer-per-liter	consumption	1000000	0	i	liter-per-100-kilometer	kilometer per liter	kilometers per liter			km/lkmlkplkilometer per literkilometers per literkilometre per litrekilometres per litrekilometer/literkilometers/literkilometre/litrekilometres/litre

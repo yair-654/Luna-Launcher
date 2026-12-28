@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon packs added from a file are left out: they can be bigger than the phone's backup may be. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="packs" />
+    </cloud-backup>
+</data-extraction-rules>

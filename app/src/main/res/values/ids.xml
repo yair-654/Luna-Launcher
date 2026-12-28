@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What can be chosen in a row of the settings, for their search. -->
+    <item name="options" type="id" />
+</resources>

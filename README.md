@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.svg" width="112" alt="Luna's icon">
+
 # Luna Launcher
 
 **Your home screen, arranged exactly the way you want it.**
@@ -16,7 +18,7 @@ No ads. No tracking. No internet permission.
 </div>
 
 > [!NOTE]
-> Luna is in beta. Keep your current launcher as backup.
+> Luna is in beta. Keep your current launcher until you're happy with it.
 
 ## Coming from Nova?
 

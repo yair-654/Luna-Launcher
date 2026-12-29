@@ -9,7 +9,8 @@
 # Luna Launcher
 
 **A free, open-source Nova Launcher alternative for Android.**<br>
-Arrange everything your way, bring your Nova backup, and keep it private.
+Highly customizable: set up the grid, dock, app drawer, folders, icons and gestures your way.<br>
+Bring your Nova backup, and keep it all private.
 
 [![Release](https://img.shields.io/github/v/release/yair-654/Luna-Launcher?style=for-the-badge&label=release&color=4C5BA8)](https://github.com/yair-654/Luna-Launcher/releases/latest)
 [![Android 9+](https://img.shields.io/badge/Android-9%2B-4C5BA8?style=for-the-badge)](https://github.com/yair-654/Luna-Launcher/releases/latest)
@@ -53,6 +54,8 @@ Bring your backup. Luna imports your pages, folders, widgets, hidden apps and ma
 | **Folders** | They open above the dock, and any of them can be locked |
 | **Backups** | Save your setup to a file, or let Luna save one every week to a folder you choose |
 
+And much more: Luna's settings have dozens of small options, and a search to find the one you want.
+
 ## How to install and update
 
 1. On your phone, open the [latest release](https://github.com/yair-654/Luna-Launcher/releases/latest) and tap
@@ -61,8 +64,7 @@ Bring your backup. Luna imports your pages, folders, widgets, hidden apps and ma
 3. Open Luna. It helps you set things up and make it your home screen.
 
 **To update,** install the new version over the one you have. Your home screen and settings stay. Luna has no internet
-access, so it can't tell you when there is a new version. An app like [Obtainium](https://github.com/ImranR98/Obtainium)
-can.
+access, so it can't tell you when there is a new version.
 
 ## Privacy
 

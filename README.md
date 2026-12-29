@@ -6,14 +6,18 @@
 
 <img src="docs/icon.svg" width="72" alt="Luna's icon">
 
+# Luna Launcher
+
+**A free, open-source Nova Launcher alternative for Android.**<br>
+Arrange everything your way, bring your Nova backup, and keep it private.
+
 [![Release](https://img.shields.io/github/v/release/yair-654/Luna-Launcher?style=for-the-badge&label=release&color=4C5BA8)](https://github.com/yair-654/Luna-Launcher/releases/latest)
 [![Android 9+](https://img.shields.io/badge/Android-9%2B-4C5BA8?style=for-the-badge)](https://github.com/yair-654/Luna-Launcher/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-4C5BA8?style=for-the-badge)](LICENSE)
 
 ### [Download Luna](https://github.com/yair-654/Luna-Launcher/releases/latest)
 
-A customizable Android launcher in the spirit of the classic ones.<br>
-Free, open source, and in English and Hebrew.
+For Android 9 and newer, in English and Hebrew.
 
 </div>
 
@@ -36,7 +40,7 @@ Free, open source, and in English and Hebrew.
 
 Bring your backup. Luna imports your pages, folders, widgets, hidden apps and many of your settings, right on your phone.
 
-## What else it does
+## Features
 
 | Feature | What you get |
 |---|---|
@@ -48,6 +52,17 @@ Bring your backup. Luna imports your pages, folders, widgets, hidden apps and ma
 | **Pages** | 12 page effects, moving several icons at once, and pages that show only at the hours you choose |
 | **Folders** | They open above the dock, and any of them can be locked |
 | **Backups** | Save your setup to a file, or let Luna save one every week to a folder you choose |
+
+## How to install and update
+
+1. On your phone, open the [latest release](https://github.com/yair-654/Luna-Launcher/releases/latest) and tap
+   **Luna-Launcher.apk** under "Assets".
+2. Open the downloaded file. If Android asks, allow your browser or files app to install apps.
+3. Open Luna. It helps you set things up and make it your home screen.
+
+**To update,** install the new version over the one you have. Your home screen and settings stay. Luna has no internet
+access, so it can't tell you when there is a new version. An app like [Obtainium](https://github.com/ImranR98/Obtainium)
+can.
 
 ## Privacy
 

@@ -155,23 +155,13 @@ class EditSheet(private val act: HomeActivity) {
                             flags = i.flags,
                         )
                     )
-            // An app's name can be of this place alone, or the same everywhere: here, in the drawer
-            // and in search.
+            // An app has one name: here, in the drawer and in search.
             val app = if (i.kind == Kind.APP) Apps.of(i)?.takeIf { !it.secret } else null
-            val shared = app?.let { Apps.edit(it.key)?.optString("label") }.orEmpty()
-            var called = n.title?.ifEmpty { null } ?: shared
-            val before = shared.isNotEmpty() && called == shared
-            var everywhere = before
+            val before =
+                n.title?.ifEmpty { null }
+                    ?: app?.let { Apps.edit(it.key)?.optString("label") }.orEmpty()
+            var called = before
             name(ui, called, own) { called = it.trim() }
-            if (app != null)
-                addView(
-                    ui.toggle(
-                        words(R.string.use_this_name_everywhere),
-                        words(R.string.in_the_app_drawer),
-                        { everywhere },
-                        { everywhere = it },
-                    )
-                )
             if (i.isFolder) {
                 if (!drawer) {
                     lateinit var mark: View
@@ -244,13 +234,7 @@ class EditSheet(private val act: HomeActivity) {
             addView(
                 save(ui) {
                     d.dismiss()
-                    i.title =
-                        when {
-                            called.isNotEmpty() -> called.takeIf { !everywhere }
-                            // Its real name here, and still another one elsewhere.
-                            !everywhere && !before && shared.isNotEmpty() -> own
-                            else -> null
-                        }
+                    if (app == null) i.title = called.ifEmpty { null }
                     i.icon = n.icon
                     i.cover = n.cover
                     i.marked = n.marked
@@ -258,22 +242,25 @@ class EditSheet(private val act: HomeActivity) {
                     i.swipeUp = n.swipeUp
                     i.swipeDown = n.swipeDown
                     Store.save(i)
-                    if (app != null && (everywhere || before)) {
+                    if (app != null && called != before) {
                         Apps.setEdit(
                             app.key,
-                            called.takeIf { everywhere },
+                            called.ifEmpty { null },
                             Apps.edit(app.key)?.optString("icon"),
                         )
-                        if (everywhere)
-                            Store.items
-                                .filter {
-                                    it.kind == Kind.APP && it.title != null && Apps.of(it) === app
-                                }
-                                .onEach { it.title = null }
-                                .let { Store.save(*it.toTypedArray()) }
+                        Store.items
+                            .filter {
+                                it.kind == Kind.APP && it.title != null && Apps.of(it) === app
+                            }
+                            .onEach { it.title = null }
+                            .let { Store.save(*it.toTypedArray()) }
                     }
                     act.home.sync()
                     act.home.drawer.refresh()
+                    // Android asks about a new widget now, and not at the first swipe.
+                    listOf(i.swipeUp, i.swipeDown)
+                        .firstNotNullOfOrNull { s -> Actions.popup(s)?.takeIf { it.widgetId == 0 } }
+                        ?.let { act.setUp(it) }
                 }
             )
         }
@@ -291,7 +278,7 @@ class EditSheet(private val act: HomeActivity) {
                 (if (secret || !Prefs.hiddenAuth.value) Apps.all else Apps.visible).filter {
                     it.key !in before
                 }
-        Pickers(act).apps("Apps in the folder", order, before) { now ->
+        Pickers(act).apps(words(R.string.apps_in_this_folder), order, before) { now ->
             if (now == before || Store.byId(f.id) == null) return@apps
             inside.filter { it.kind == Kind.APP && it.appKey !in now }.forEach { Store.delete(it) }
             var r = (inside.maxOfOrNull { it.rank } ?: -1) + 1

@@ -210,6 +210,19 @@ class Pickers(private val a: Activity) {
                         }
                     }
                 )
+            (a as? HomeActivity)?.let { home ->
+                addView(
+                    ui.row(words(R.string.open_a_widget), words(R.string.over_the_home_screen)) {
+                        d.dismiss()
+                        WidgetPicker(home, words(R.string.which_widget)) { i ->
+                                i.container = Item.POPUP
+                                Store.save(i)
+                                picked("widget:${i.id}")
+                            }
+                            .show()
+                    }
+                )
+            }
             addView(ui.rule())
             for ((k, s) in listOf("" to R.string.nothing) + Actions.own) addView(
                 ui.row(words(s), null, if (k == now) ui.tick() else null) { pick(k) }

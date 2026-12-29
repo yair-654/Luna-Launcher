@@ -1,5 +1,6 @@
 package io.github.yair654.launcher
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
@@ -12,7 +13,10 @@ import android.os.Build
 import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
@@ -71,6 +75,92 @@ object Accent {
             (Color.green(a) + (Color.green(b) - Color.green(a)) * k).roundToInt(),
             (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * k).roundToInt(),
         )
+}
+
+/** Holds a panel at the bottom of the screen, which a pull down closes. */
+class Pull(c: Context, private val panel: View, private val close: () -> Unit) : FrameLayout(c) {
+    /** From 1, all of it on the screen, to 0. */
+    var onMove: ((Float) -> Unit)? = null
+    private val slop = ViewConfiguration.get(c).scaledTouchSlop
+    private var x0 = 0f
+    private var y0 = 0f
+    private var ready = false
+    private var held = false
+    private var speed: VelocityTracker? = null
+
+    private fun put(y: Float) {
+        panel.translationY = y
+        onMove?.invoke(1 - y / panel.height.coerceAtLeast(1))
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                x0 = e.x
+                y0 = e.y
+                held = false
+                ready = e.y > panel.top + panel.translationY && !scrolled(this, e.x, e.y)
+                speed?.recycle()
+                speed = VelocityTracker.obtain().also { it.addMovement(e) }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                speed?.addMovement(e)
+                val dy = e.y - y0
+                if (ready && dy > slop && dy > abs(e.x - x0)) {
+                    held = true
+                    panel.animate().cancel()
+                    // From where it is, when it was still on its way back.
+                    y0 += slop - panel.translationY
+                }
+            }
+        }
+        return held
+    }
+
+    /** Whether something there is scrolled, and has to come back to its top first. */
+    private fun scrolled(g: ViewGroup, x: Float, y: Float): Boolean =
+        (0 until g.childCount).any { n ->
+            val v = g.getChildAt(n)
+            val cx = x + g.scrollX - v.left - v.translationX
+            val cy = y + g.scrollY - v.top - v.translationY
+            cx >= 0 &&
+                cy >= 0 &&
+                cx < v.width &&
+                cy < v.height &&
+                (v.canScrollVertically(-1) && v !is TextView ||
+                    v is ViewGroup && scrolled(v, cx, cy))
+        }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (!held) return super.onTouchEvent(e)
+        speed?.addMovement(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> put((e.y - y0).coerceAtLeast(0f))
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                held = false
+                if (e.actionMasked == MotionEvent.ACTION_UP) put((e.y - y0).coerceAtLeast(0f))
+                val v =
+                    speed?.run {
+                        computeCurrentVelocity(1000)
+                        yVelocity
+                    } ?: 0f
+                val away =
+                    e.actionMasked == MotionEvent.ACTION_UP &&
+                        (v > 700f.dp || panel.translationY > panel.height * .35f && v > -200f.dp)
+                panel
+                    .animate()
+                    .translationY(if (away) panel.height.toFloat() else 0f)
+                    .setDuration(Motion.time(if (away) 180 else 220))
+                    .setInterpolator(Motion.out)
+                    .setUpdateListener { put(panel.translationY) }
+                    .withEndAction { if (away) close() }
+                    .start()
+            }
+        }
+        return true
+    }
 }
 
 /**
@@ -349,7 +439,7 @@ class Ui(val c: Context, over: Boolean = false) {
     /** A picture with a word under it, for the panels that float over the home screen. */
     fun tool(icon: Int, s: String, color: Int = p.ink, click: () -> Unit) =
         column().apply {
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(2.dp, 10.dp, 2.dp, 9.dp)
             isFocusable = true
             background = press(18f.dp)
@@ -358,7 +448,7 @@ class Ui(val c: Context, over: Boolean = false) {
             addView(
                 text(s, 11.5f, color).apply {
                     typeface = Type.of(c, 500)
-                    isSingleLine = true
+                    maxLines = 2
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     setPadding(0, 4.dp, 0, 0)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -371,13 +461,40 @@ class Ui(val c: Context, over: Boolean = false) {
             }
         }
 
-    fun tools(l: List<View>) =
-        LinearLayout(c).apply {
+    /**
+     * Those side by side, each at least [least] wide and as wide as the longest word in any of
+     * them. What doesn't fit in [room] goes on more lines, evenly. Its minimum width is what it
+     * needs.
+     */
+    fun tools(
+        l: List<View>,
+        room: Int = c.resources.displayMetrics.widthPixels - 24.dp,
+        least: Int = 64.dp,
+    ) =
+        column().apply {
             background = round(p.card and 0xFFFFFF or (0xF2 shl 24), 26f.dp)
             setPadding(6.dp, 4.dp, 6.dp, 4.dp)
             isClickable = true
             elevation = 6f.dp
-            l.forEach { addView(it, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+            val word =
+                l.flatMap { v ->
+                        val t = (v as ViewGroup).getChildAt(1) as TextView
+                        t.text.split(' ').map { t.paint.measureText(it) }
+                    }
+                    .maxOrNull() ?: 0f
+            val one = maxOf(least, word.roundToInt() + 6.dp)
+            val fit = ((room - 12.dp) / one).coerceAtLeast(1)
+            val lines = (l.size + fit - 1) / fit
+            val across = if (lines == 0) 1 else (l.size + lines - 1) / lines
+            minimumWidth = across * one + 12.dp
+            for (some in l.chunked(across)) addView(
+                LinearLayout(c).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    weightSum = across.toFloat()
+                    some.forEach { addView(it, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+                },
+                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
+            )
         }
 
     /** Groups rows into a card with rounded outer corners. */
@@ -642,6 +759,15 @@ class Ui(val c: Context, over: Boolean = false) {
             )
         }
 
+    /** What lies around a [panel] at the bottom of a dialog: a tap there closes it too. */
+    fun pull(d: Dialog, panel: View) =
+        Pull(c, panel) {
+                // It is off the screen already.
+                d.window?.setWindowAnimations(0)
+                d.dismiss()
+            }
+            .apply { onMove = { d.window?.decorView?.background?.alpha = (255 * it).toInt() } }
+
     fun sheet(title: String?, make: LinearLayout.(Dialog) -> Unit): Dialog {
         val d =
             Dialog(
@@ -687,7 +813,7 @@ class Ui(val c: Context, over: Boolean = false) {
                 isClickable = true
             }
         val root =
-            FrameLayout(c).apply {
+            pull(d, scroll).apply {
                 addView(
                     scroll,
                     FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM),

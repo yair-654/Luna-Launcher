@@ -14,29 +14,11 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 
-/** The first start, and bringing a Nova layout in at any time. */
+/**
+ * Bringing in a layout, from Nova or from a backup, and what a home screen begins with without one.
+ */
 class FirstRun(private val a: Activity) {
     private val ui = Ui(a)
-
-    fun show() =
-        ui.sheet(words(R.string.welcome, words(R.string.app_name))) { d ->
-            addView(ui.note(words(R.string.coming_from_nova_first)))
-            addView(
-                ui.button(words(R.string.bring_in_my_nova), true) {
-                    d.dismiss()
-                    pick(a)
-                },
-                wide(),
-            )
-            addView(
-                ui.button(words(R.string.start_fresh)) {
-                    d.dismiss()
-                    start()
-                },
-                wide(),
-            )
-            d.setOnCancelListener { start() }
-        }
 
     private fun wide() =
         LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
@@ -45,8 +27,6 @@ class FirstRun(private val a: Activity) {
 
     /** Puts phone, messages, browser and camera in the dock. */
     fun start() {
-        if (!Prefs.firstRun.value) return
-        Prefs.firstRun.value = false
         if (Store.items.isNotEmpty()) return
         val pm = a.packageManager
         val want =
@@ -142,7 +122,6 @@ class FirstRun(private val a: Activity) {
             addView(
                 ui.button(words(R.string.use_it), true) {
                     d.dismiss()
-                    Backup.keep(a)
                     NovaImport.apply(r)
                     Log.note(
                         "Nova import: ${r.apps} apps, ${r.folders} folders, ${r.widgets} widgets, " +
@@ -153,8 +132,10 @@ class FirstRun(private val a: Activity) {
                         it.restyle()
                         it.desk.jump(Prefs.defaultPage.value)
                     } ?: Apps.changed()
-                    if (r.widgets > 0) {
-                        HomeActivity.widgetsWait = true
+                    if (r.widgets > 0) HomeActivity.widgetsWait = true
+                    val steps = (a as? HomeActivity)?.onboarding
+                    if (steps != null) steps.imported()
+                    else if (r.widgets > 0) {
                         (a as? HomeActivity)?.let {
                             HomeActivity.widgetsWait = false
                             it.home.post { it.offerWidgets() }
@@ -163,20 +144,61 @@ class FirstRun(private val a: Activity) {
                 },
                 wide(),
             )
-            d.setOnCancelListener { start() }
         }
+
+    /** Puts one of the launcher's own backups in the place of what is here, after asking. */
+    fun restore(u: Uri, done: () -> Unit) {
+        val saved =
+            try {
+                Backup.open(a.contentResolver.openInputStream(u)!!)
+            } catch (e: Exception) {
+                Log.error("reading a backup", e)
+                say(words(R.string.that_isnt_a_backup))
+                return
+            }
+        val go = {
+            try {
+                Backup.put(saved)
+                Icons.clear()
+                Apps.dropCaches()
+                Apps.changed()
+                say(words(R.string.restored))
+                done()
+            } catch (e: Exception) {
+                Log.error("restoring a backup", e)
+                say(words(R.string.that_isnt_a_backup))
+            }
+        }
+        if (Store.items.isEmpty()) {
+            go()
+            return
+        }
+        ui.ask(
+            words(R.string.restore_this_backup),
+            words(R.string.it_takes_the_place) +
+                if (Backup.leavesOutHidden(saved)) "\n\n" + words(R.string.it_was_saved_without)
+                else "",
+            words(R.string.restore),
+        ) {
+            go()
+        }
+    }
+
+    private fun say(s: String) =
+        android.widget.Toast.makeText(a, s, android.widget.Toast.LENGTH_LONG).show()
 
     companion object {
         const val IMPORT = 40
+        const val RESTORE = 42
 
         @Suppress("DEPRECATION")
-        fun pick(a: Activity) {
+        fun pick(a: Activity, code: Int = IMPORT) {
             try {
                 a.startActivityForResult(
                     Intent(Intent.ACTION_OPEN_DOCUMENT)
                         .setType("*/*")
                         .addCategory(Intent.CATEGORY_OPENABLE),
-                    IMPORT,
+                    code,
                 )
             } catch (_: Exception) {}
         }

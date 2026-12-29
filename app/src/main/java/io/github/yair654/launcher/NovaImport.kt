@@ -1073,6 +1073,7 @@ class NovaImport(private val c: Context) {
         fun apply(r: Result) {
             r.settings.forEach { (p, v) -> p.setText(v) }
             Prefs.pages.value = r.pages
+            Prefs.pageRules.reset()
             if (r.hidden.isNotEmpty()) Prefs.hidden.value += r.hidden
             if (r.tabs.isNotEmpty())
                 Tab.save(Tab.all().filter { t -> r.tabs.none { it.name == t.name } } + r.tabs)

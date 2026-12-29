@@ -12,6 +12,8 @@ enum class Kind {
     LINK,
     FOLDER,
     WIDGET,
+    /** Widgets in one place, one of them showing. They are in it like apps in a folder. */
+    STACK,
 }
 
 /**
@@ -30,7 +32,7 @@ class Item(
     /** An app: "package/class". A shortcut: its package. A widget: its provider. */
     var target: String = "",
     var user: Long = 0,
-    /** A shortcut's id, or a link's intent as text. */
+    /** A shortcut's id, a link's intent as text, or which widget of a stack shows. */
     var extra: String = "",
     /** The user's own name for it, or null for the app's. */
     var title: String? = null,
@@ -46,6 +48,13 @@ class Item(
 
     val isFolder
         get() = kind == Kind.FOLDER
+
+    /** Takes its place like a widget: a frame to resize it, and no name. */
+    val isWidget
+        get() = kind == Kind.WIDGET || kind == Kind.STACK
+
+    val holds
+        get() = kind == Kind.FOLDER || kind == Kind.STACK
 
     /** Looks like its first app and opens it on a tap; a swipe up opens the folder. */
     var cover by Flag(1)
@@ -93,6 +102,8 @@ class Item(
         const val DOCK = -101L
         /** Folders that live in the app drawer. */
         const val DRAWER = -102L
+        /** Widgets that aren't on a page: a swipe or a gesture opens them. */
+        const val POPUP = -103L
     }
 }
 
@@ -191,7 +202,7 @@ object Store {
      * widgets can be let go.
      */
     fun delete(i: Item): List<Item> {
-        val gone = listOf(i) + if (i.isFolder) inside(i) else emptyList()
+        val gone = listOf(i) + if (i.holds) inside(i) else emptyList()
         items.removeAll(gone.toSet())
         val ids = gone.map { it.id }
         write { ids.forEach { db.delete("items", "id = ?", arrayOf(it.toString())) } }
@@ -253,7 +264,9 @@ object Store {
         i.w = i.w.coerceAtMost(cols * 2)
         i.h = i.h.coerceAtMost(rows * 2)
         val count = Prefs.pages.value
+        val away = PagesByTime.now
         for (page in from..count) {
+            if (page in away) continue
             if (page == count && count >= Prefs.pages.max) break
             val b =
                 Grid.first(
@@ -339,7 +352,15 @@ object Store {
         }
     }
 
-    /** A folder left with one thing becomes that thing; an empty one goes. */
+    /** Widgets for a swipe that was changed or taken away since. */
+    fun loosePopups(): List<Item> {
+        val used =
+            items.flatMap { listOf(it.swipeUp, it.swipeDown) }.toSet() +
+                Prefs.gestures.map { it.first.value }
+        return items.filter { it.container == Item.POPUP && "widget:${it.id}" !in used }
+    }
+
+    /** A folder or stack left with one thing becomes that thing; an empty one goes. */
     fun tidyFolder(f: Item) {
         if (items.none { it === f }) return
         val left = inside(f)

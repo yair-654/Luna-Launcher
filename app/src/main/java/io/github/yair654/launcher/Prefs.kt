@@ -135,7 +135,7 @@ object Prefs {
     }
 
     private const val STEP = "update_step"
-    private const val STEPS = 2
+    private const val STEPS = 3
 
     private val effects =
         listOf(
@@ -192,6 +192,8 @@ object Prefs {
     val wallpaperScroll = BoolPref("wallpaper_scroll", true)
     val pages = IntPref("pages", 1, 1, 30)
     val defaultPage = IntPref("default_page", 0, 0, 29)
+    /** When pages show that aren't always there; [PagesByTime] reads and writes it. */
+    val pageRules = TextPref("page_rules", "{}")
     val indicator =
         ChoicePref(
             "indicator",
@@ -354,7 +356,14 @@ object Prefs {
             "system",
             listOf("system" to R.string.same_as_the_phone) + shapes.drop(1),
         )
-    val iconReshape = BoolPref("icon_reshape", false)
+    val iconReshape = BoolPref("icon_reshape", true)
+    val themed = BoolPref("icon_one_color", false)
+    val themedRest =
+        ChoicePref(
+            "icon_one_color_rest",
+            "own",
+            listOf("own" to R.string.keep_their_own_icon, "all" to R.string.one_color_too),
+        )
     val font =
         ChoicePref(
             "font",
@@ -457,6 +466,15 @@ object Prefs {
     fun gesture(id: String) = gestures.first { it.first.key == "g_$id" }.first.value
 
     val log = BoolPref("log", true)
+
+    // Automatic backups
+    /** The folder the user gave us, as an address, or nothing when they are off. */
+    val autoFolder = TextPref("auto_backup_folder", "")
+    /** When the last one was saved, in milliseconds. */
+    val autoLast = TextPref("auto_backup_last", "")
+    val autoFailed = BoolPref("auto_backup_failed", false)
+    /** Hidden apps go in even though the phone's lock guards them here. */
+    val autoHidden = BoolPref("auto_backup_hidden", false)
 
     // Kept by the launcher itself
     val appEdits = TextPref("app_edits", "{}")

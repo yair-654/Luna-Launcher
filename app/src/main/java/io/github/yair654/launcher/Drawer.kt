@@ -49,20 +49,26 @@ class Tab(var name: String, var apps: List<String>, var alone: Boolean) {
             }
 
         fun save(l: List<Tab>) {
-            Prefs.tabs.value =
-                JSONArray()
-                    .apply {
-                        l.forEach {
-                            put(
-                                JSONObject()
-                                    .put("name", it.name)
-                                    .put("apps", JSONArray(it.apps))
-                                    .put("alone", it.alone)
-                            )
-                        }
-                    }
-                    .toString()
+            Prefs.tabs.value = text(l)
         }
+
+        /** The tabs as they are kept, with some apps left out. */
+        fun without(keys: Set<String>) =
+            text(all().onEach { t -> t.apps = t.apps.filter { it !in keys } })
+
+        private fun text(l: List<Tab>) =
+            JSONArray()
+                .apply {
+                    l.forEach {
+                        put(
+                            JSONObject()
+                                .put("name", it.name)
+                                .put("apps", JSONArray(it.apps))
+                                .put("alone", it.alone)
+                        )
+                    }
+                }
+                .toString()
     }
 }
 
@@ -798,7 +804,11 @@ class Drawer(private val home: HomeView) : FrameLayout(home.act) {
         val own = Tab.all()
         ui.choose(
             words(R.string.app_drawer),
-            listOf(words(R.string.new_folder), words(R.string.new_tab)) +
+            listOf(
+                words(R.string.new_folder),
+                words(R.string.new_tab),
+                words(R.string.suggest_tabs),
+            ) +
                 own.map { words(R.string.edit_the_tab, it.name) } +
                 listOf(words(R.string.hidden_apps), words(R.string.drawer_settings)),
         ) { n ->
@@ -834,8 +844,9 @@ class Drawer(private val home: HomeView) : FrameLayout(home.act) {
                         }
                     }
                 n == 1 -> tab(null)
-                n - 2 < own.size -> tab(n - 2)
-                n == own.size + 2 -> act.settings("hidden")
+                n == 2 -> TabIdeas.show(ui, { act.say(it) })
+                n - 3 < own.size -> tab(n - 3)
+                n == own.size + 3 -> act.settings("hidden")
                 else -> act.settings("drawer")
             }
         }

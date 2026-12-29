@@ -45,10 +45,18 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
     var folder: FolderPanel? = null
         private set
 
+    /** A widget that a swipe opened. */
+    var popup: WidgetPopup? = null
+        private set
+
     /** A folder that is still closing. */
     private var leaving: FolderPanel? = null
 
     var menu: ItemMenu? = null
+        private set
+
+    /** Several things being chosen, to move them together. */
+    var several: Several? = null
         private set
 
     private var frame: ResizeFrame? = null
@@ -118,6 +126,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             arrange()
             drawer.inset()
             folder?.inset()
+            popup?.inset()
             i
         }
         restyle()
@@ -149,18 +158,18 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
 
     private fun offsetWallpaper(p: Float) =
         try {
-            wall.setWallpaperOffsetSteps(if (desk.count > 1) 1f / (desk.count - 1) else 0f, 0f)
+            wall.setWallpaperOffsetSteps(if (desk.seen > 1) 1f / (desk.seen - 1) else 0f, 0f)
             wall.setWallpaperOffsets(
                 windowToken,
-                if (desk.count > 1) (p / (desk.count - 1)).coerceIn(0f, 1f) else .5f,
+                if (desk.seen > 1) (p / (desk.seen - 1)).coerceIn(0f, 1f) else .5f,
                 .5f,
             )
         } catch (_: Exception) {}
 
     private fun announce() {
-        if (desk.count > 1)
+        if (desk.seen > 1)
             desk.getChildAt(desk.current)?.contentDescription =
-                words(R.string.page_of, desk.current + 1, desk.count)
+                words(R.string.page_of, desk.spotOf(desk.current) + 1, desk.seen)
     }
 
     // Building the pages
@@ -177,6 +186,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         sync()
         drawer.restyle()
         folder?.let { closeFolder(false) }
+        closePopup(false)
         invalidate()
     }
 
@@ -231,6 +241,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         fit(desk, Prefs.pages.value, Item.DESK)
         fit(dock, Prefs.dockPages.value, Item.DOCK)
         arrange()
+        hidePages()
         val here = Store.items.filter { it.container == Item.DESK || it.container == Item.DOCK }
         // Compare the item and not just its id. A restored layout reuses the same ids.
         val now = here.associateBy { it.id }
@@ -247,6 +258,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             val v =
                 views.getOrPut(i.id) {
                     if (i.kind == Kind.WIDGET) act.widgetView(i)
+                    else if (i.kind == Kind.STACK) StackView(act, i)
                     else IconView(act).apply { setOnClickListener { tap(this) } }
                 }
             v.tag = i
@@ -254,18 +266,30 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 (v.parent as? ViewGroup)?.removeView(v)
                 page.addView(v)
             }
+            if (v is StackView) v.sync()
             if (v is IconView) v.bind(i, if (i.container == Item.DESK) deskLook else dockLook)
-            v.visibility = if (drag.lifted === i) INVISIBLE else VISIBLE
+            v.visibility = if (drag.lifted === i || i in drag.along) INVISIBLE else VISIBLE
         }
         for (p in listOf(desk, dock)) for (n in 0 until p.count) (p.getChildAt(n) as Page).let {
             it.stack()
             it.requestLayout()
         }
         if (firstTime) desk.jump(Prefs.defaultPage.value)
-        else if (desk.pos > desk.count - 1 && !desk.moving) desk.jump(desk.count - 1)
+        else if (desk.pos > desk.seen - 1 && !desk.moving) desk.jump(desk.count - 1)
         dotsView.invalidate()
         invalidate()
         folder?.refresh()
+    }
+
+    /**
+     * Pages that aren't for now are skipped. Not while pages are edited or something is moved, and
+     * the page in view stays with [stay].
+     */
+    fun hidePages(stay: Boolean = false) {
+        if (drag.active) return
+        val off = if (managing) emptySet() else PagesByTime.hidden()
+        desk.hidden = if (stay) off - desk.current else off
+        dotsView.invalidate()
     }
 
     fun redot() {
@@ -278,11 +302,15 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
 
     /** A widget whose number changed needs a new view. */
     fun renew(i: Item) {
+        (views[i.container] as? StackView)?.renew(i)
         views.remove(i.id)?.let { (it.parent as? ViewGroup)?.removeView(it) }
         sync()
     }
 
     fun page(n: Int) = desk.getChildAt(n) as Page
+
+    /** Whether something else on its page lies over or under it. */
+    fun overlaps(i: Item) = Store.on(i.container, i.screen).any { it !== i && it.box.hits(i.box) }
 
     /** Over everything it touches on its page, or under it. */
     fun layer(i: Item, front: Boolean) {
@@ -362,6 +390,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
     private enum class Mode {
         NONE,
         PAGE,
+        STACK,
         DOCK,
         DRAWER,
         FINGERS,
@@ -394,7 +423,14 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
     }
 
     private val plainHome
-        get() = folder == null && menu == null && frame == null && !drawer.over && !managing
+        get() =
+            folder == null &&
+                popup == null &&
+                menu == null &&
+                frame == null &&
+                several == null &&
+                !drawer.over &&
+                !managing
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -408,7 +444,8 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             // An app that waits to see whether a second tap follows: it does, so it stays closed.
             removeCallbacks(waiting)
             under = find(e.x, e.y)
-            scrolls = under is AppWidgetHostView && hasList(under as ViewGroup)
+            val w = (under as? StackView)?.shownView ?: under
+            scrolls = w is AppWidgetHostView && hasList(w)
             second =
                 SystemClock.uptimeMillis() - lastTap < 300 &&
                     hypot(e.x - lastX, e.y - lastY) < 60.dp
@@ -439,12 +476,13 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         if (
             e.actionMasked == MotionEvent.ACTION_POINTER_DOWN &&
                 e.pointerCount == 2 &&
-                (mode == Mode.PAGE || mode == Mode.DOCK || mode == Mode.DRAWER) &&
+                mode in setOf(Mode.PAGE, Mode.STACK, Mode.DOCK, Mode.DRAWER) &&
                 !managing &&
                 e.eventTime - e.downTime < 250
         ) {
             when (mode) {
                 Mode.PAGE -> desk.release(0f)
+                Mode.STACK -> (under as StackView).pager.release(0f)
                 Mode.DOCK -> dock.release(0f)
                 else -> drawer.jump(false)
             }
@@ -453,6 +491,11 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         }
         if (mode == Mode.NONE) {
             decide(e)
+            // Only apps and folders can be chosen, so nothing else is pressed meanwhile.
+            if (mode == Mode.NONE && several != null && under !is IconView && y0 < several!!.top) {
+                removeCallbacks(hold)
+                return true
+            }
             // Items can't be pressed while editing pages. A tap leaves that mode.
             if (mode == Mode.NONE && managing && y0 < (bar?.top ?: height)) {
                 removeCallbacks(hold)
@@ -500,7 +543,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                         cancelChildren(e)
                     }
                 }
-                if (managing && abs(dx) > slop) {
+                if ((managing || several != null && abs(dx) > abs(dy)) && abs(dx) > slop) {
                     mode = Mode.PAGE
                     desk.grab()
                     x0 += if (dx > 0) slop else -slop
@@ -509,8 +552,9 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 if (!plainHome || childTook) return
                 if (abs(dx) > slop && abs(dx) > abs(dy)) {
                     val inDock = dockOn && y0 > dockTop && dock.count > 1
-                    mode = if (inDock) Mode.DOCK else Mode.PAGE
-                    (if (inDock) dock else desk).grab()
+                    val inStack = (under as? StackView)?.canGo(dx < 0) == true
+                    mode = if (inDock) Mode.DOCK else if (inStack) Mode.STACK else Mode.PAGE
+                    pagerOf(mode).grab()
                     // Subtract only the touch slop. A quick flick has already moved far by its
                     // first event.
                     x0 += if (dx > 0) slop else -slop
@@ -549,6 +593,13 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 }
         }
     }
+
+    private fun pagerOf(m: Mode) =
+        when (m) {
+            Mode.DOCK -> dock
+            Mode.STACK -> (under as StackView).pager
+            else -> desk
+        }
 
     private fun fingers(e: MotionEvent) {
         mode = Mode.FINGERS
@@ -610,11 +661,14 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         fun v(): VelocityTracker = speed!!.also { it.computeCurrentVelocity(1000, 8000f.dp) }
         when (mode) {
             Mode.PAGE,
+            Mode.STACK,
             Mode.DOCK -> {
-                val p = if (mode == Mode.PAGE) desk else dock
+                val p = pagerOf(mode)
                 val k = if (managing) MANAGE else 1f
                 if (!lost && (end || e.actionMasked == MotionEvent.ACTION_MOVE))
                     p.drag((e.x - x0) / k)
+                // At its last widget too, where it is the page that moves.
+                if (!managing) (under as? StackView)?.showDots()
                 if (end) p.release(if (lost) 0f else v().xVelocity / k)
             }
             Mode.DRAWER -> {
@@ -660,11 +714,27 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
 
     private fun held() {
         if (mode != Mode.NONE || childTook || menu != null || managing || frame != null) return
+        several?.let {
+            val v = under as? IconView ?: return
+            cancelPress()
+            Motion.buzz(this)
+            if (v.item !in it.chosen) it.toggle(v.item!!)
+            mode = Mode.CARRY
+            drag.ready(v, x0, y0)
+            return
+        }
+        if (popup != null) {
+            if (popup!!.held()) {
+                Motion.buzz(this)
+                mode = Mode.DONE
+                cancelPress()
+            }
+            return
+        }
         val v = under
-        val now = SystemClock.uptimeMillis()
-        val c = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, x0, y0, 0)
-        super.dispatchTouchEvent(c)
-        c.recycle()
+        // What has text, like a folder's name, takes a long press itself.
+        if (v == null && (folder != null || drawer.over)) return
+        cancelPress()
         when {
             v is IconView -> {
                 Motion.buzz(this)
@@ -677,14 +747,19 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 mode = Mode.CARRY
                 drag.ready(v, x0, y0)
             }
-            folder == null &&
-                !drawer.over &&
-                !(pill.visibility == VISIBLE && y0 > pill.top && y0 < pill.bottom) -> {
+            !(pill.visibility == VISIBLE && y0 > pill.top && y0 < pill.bottom) -> {
                 Motion.buzz(this)
                 mode = Mode.DONE
                 manage(true)
             }
         }
+    }
+
+    private fun cancelPress() {
+        val now = SystemClock.uptimeMillis()
+        val c = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, x0, y0, 0)
+        super.dispatchTouchEvent(c)
+        c.recycle()
     }
 
     /**
@@ -714,6 +789,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         val top: View? =
             when {
                 menu != null -> null
+                popup != null -> return null
                 folder != null -> folder
                 drawer.over -> drawer
                 else -> null
@@ -726,7 +802,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             )
         if (menu != null || managing) return null
         if (pill.visibility == VISIBLE && y > pill.top && y < pill.bottom) return null
-        if (dockOn && y > dock.top) return hit(dock, x, y - dock.top)
+        if (dockOn && several == null && y > dock.top) return hit(dock, x, y - dock.top)
         return hit(desk, x, y)
     }
 
@@ -750,6 +826,10 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
     private val waiting = Runnable { tapped?.let { v -> v.item?.let { act.open(it, v) } } }
 
     private fun tap(v: IconView) {
+        several?.let {
+            it.toggle(v.item!!)
+            return
+        }
         tapped = v
         // No double tap from a keyboard or a screen reader.
         if (tapsCount && lastTap > 0 && SystemClock.uptimeMillis() - lastTap < 100)
@@ -764,15 +844,19 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         val was =
             menu != null ||
                 folder != null ||
+                popup != null ||
                 frame != null ||
                 managing ||
+                several != null ||
                 drawer.open > 0f ||
                 drag.active
         if (drag.active) drag.cancel()
         closeMenu()
         endResize()
+        endSeveral()
         if (managing) manage(false)
         if (folder != null) closeFolder()
+        closePopup()
         drawer.slide(false)
         return was
     }
@@ -783,7 +867,9 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             drag.active -> drag.cancel()
             menu != null -> closeMenu()
             frame != null -> endResize()
+            several != null -> endSeveral()
             managing -> manage(false)
+            popup != null -> closePopup()
             folder != null -> closeFolder()
             drawer.open > 0f -> if (!drawer.back()) drawer.slide(false)
             else -> return false
@@ -796,6 +882,8 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         closeMenu()
         endResize()
         if (drag.active) drag.cancel()
+        endSeveral()
+        closePopup(false)
         if (Prefs.drawerCloseOnOpen.value) {
             closeFolder(false)
             drawer.jump(false)
@@ -803,6 +891,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
     }
 
     fun onShown() {
+        hidePages()
         redot()
         if (folder == null) for (v in listOf(desk, dock)) v.invalidate()
     }
@@ -846,6 +935,27 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         f.close(slow) { if (leaving === f) leaving = null }
     }
 
+    /** A widget over the home screen. The first time, Android may ask about it before. */
+    fun popUp(i: Item, from: View?) {
+        if (popup != null) return
+        if (i.widgetId == 0) {
+            act.setUp(i) { popUp(i, null) }
+            return
+        }
+        popup =
+            WidgetPopup(this, i, from).also {
+                addView(it, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                it.open()
+            }
+    }
+
+    fun closePopup(slow: Boolean = true) {
+        popup?.let {
+            popup = null
+            it.close(slow)
+        }
+    }
+
     fun resize(i: Item) {
         endResize()
         val v = views[i.id] ?: return
@@ -860,39 +970,76 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
         }
     }
 
+    fun choose(first: Item) {
+        if (several != null) return
+        several = Several(this, first).also { it.show() }
+        dim(true)
+    }
+
+    fun markChosen() =
+        views.values.forEach { v -> (v as? IconView)?.chosen = several?.chosen?.contains(v.item) }
+
+    fun endSeveral() {
+        val s = several ?: return
+        several = null
+        s.leave()
+        markChosen()
+        dim(false)
+    }
+
+    /** The dock and what is around it go away under a bar with buttons. */
+    private fun dim(on: Boolean) {
+        Motion.run(
+            200,
+            step = {
+                for (v in listOf(dock, dotsView, pill)) v.alpha = if (on) 1 - it else it
+                invalidate()
+            },
+        )
+    }
+
     /** Takes something off the home screen, and offers it back for a few seconds. */
-    fun remove(i: Item) {
-        val folderOf = Store.byId(i.container)
-        val gone = Store.delete(i)
-        folderOf?.let { Store.tidyFolder(it) }
-        val folderGone = folderOf != null && Store.byId(folderOf.id) == null
+    fun remove(i: Item) = remove(listOf(i))
+
+    fun remove(l: List<Item>) {
+        val homes = l.mapNotNull { Store.byId(it.container) }.distinct()
+        val all = l.map { it to Store.delete(it) }
+        homes.forEach { Store.tidyFolder(it) }
         sync()
         drawer.refresh()
+        val only = l.singleOrNull()
         offerBack(
-            if (i.isFolder && !i.cover) words(R.string.folder_removed) else words(R.string.removed),
+            if (only == null) counted(R.plurals.removed_several, l.size)
+            else if (only.isFolder && !only.cover) words(R.string.folder_removed)
+            else words(R.string.removed),
             {
-                if (folderGone) {
-                    gone.forEach { it.container = Item.DESK }
-                    Store.placeAnywhere(gone[0], desk.current)
-                } else if (
-                    i.container == Item.DESK &&
-                        !Prefs.overlap.value &&
-                        !Grid.isFree(
-                            Store.on(Item.DESK, i.screen).map { it.box },
-                            i.box,
-                            Prefs.deskCols.value,
-                            Prefs.deskRows.value,
-                        )
-                )
-                    Store.placeAnywhere(i, i.screen)
-                Store.save(*gone.toTypedArray())
+                for ((i, gone) in all) {
+                    // The folder or stack it was in can be gone too by now.
+                    val lost =
+                        i.container != Item.DESK &&
+                            i.container != Item.DOCK &&
+                            i.container != Item.DRAWER &&
+                            Store.byId(i.container) == null
+                    if (lost) Store.placeAnywhere(i, desk.current)
+                    else if (i.container == Item.DESK && !Prefs.overlap.value && !isFree(i))
+                        Store.placeAnywhere(i, i.screen)
+                    Store.save(*gone.toTypedArray())
+                }
                 sync()
                 drawer.refresh()
             },
         ) {
-            act.letGo(gone)
+            act.letGo(all.flatMap { it.second })
         }
     }
+
+    private fun isFree(i: Item) =
+        Grid.isFree(
+            Store.on(Item.DESK, i.screen).map { it.box },
+            i.box,
+            Prefs.deskCols.value,
+            Prefs.deskRows.value,
+        )
 
     private fun offerBack(s: String, back: () -> Unit, gone: () -> Unit) {
         undo?.let { (it.tag as Runnable).run() }
@@ -947,6 +1094,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             drawer.jump(false)
         }
         managing = on
+        hidePages(!on)
         desk.overview = on
         val from = desk.scaleX
         val to = if (on) MANAGE else 1f
@@ -1047,6 +1195,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
             .filter { it.container == Item.DESK && it.screen >= at }
             .onEach { it.screen++ }
             .let { Store.save(*it.toTypedArray()) }
+        PagesByTime.moved { if (it >= at) it + 1 else it }
         if (Prefs.defaultPage.value >= at) Prefs.defaultPage.value += 1
         Prefs.pages.value += 1
         sync()
@@ -1071,6 +1220,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 .filter { it.container == Item.DESK && it.screen > n }
                 .onEach { it.screen-- }
                 .let { Store.save(*it.toTypedArray()) }
+            PagesByTime.moved { if (it == n) null else if (it > n) it - 1 else it }
             if (Prefs.defaultPage.value >= n && Prefs.defaultPage.value > 0)
                 Prefs.defaultPage.value -= 1
             Prefs.pages.value -= 1
@@ -1096,6 +1246,7 @@ class HomeView(val act: HomeActivity) : FrameLayout(act) {
                 .filter { it.container == Item.DESK && (it.screen == a || it.screen == b) }
                 .onEach { it.screen = if (it.screen == a) b else a }
         Store.save(*l.toTypedArray())
+        PagesByTime.moved { if (it == a) b else if (it == b) a else it }
         if (Prefs.defaultPage.value == a) Prefs.defaultPage.value = b
         else if (Prefs.defaultPage.value == b) Prefs.defaultPage.value = a
         sync()
@@ -1146,7 +1297,7 @@ class Indicator(c: Context, private val desk: Pager) : View(c) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onDraw(c: Canvas) {
-        val n = desk.count
+        val n = desk.seen
         if (n < 2) return
         val y = height / 2f
         pen.setShadowLayer(2f.dp, 0f, .5f.dp, 0x66000000)

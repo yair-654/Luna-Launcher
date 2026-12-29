@@ -30,18 +30,50 @@ open class Pager(c: Context) : ViewGroup(c) {
     val count
         get() = childCount
 
+    /**
+     * Pages that are skipped now. Everything about moving counts only the others, [pos] too; pages
+     * themselves always keep their numbers.
+     */
+    var hidden = emptySet<Int>()
+        set(v) {
+            if (v == field) return
+            val at = target
+            spring.stop()
+            field = v
+            place(spotOf(at).toFloat())
+            onSettle?.invoke(current)
+        }
+
+    val seen
+        get() = if (hidden.isEmpty()) count else (0 until count).count { it !in hidden }
+
+    private fun pageAt(spot: Int) =
+        if (hidden.isEmpty()) spot
+        else (0 until count).filter { it !in hidden }.getOrElse(spot) { 0 }
+
+    /** Where a page is among those that show; for a hidden one, the place it would have. */
+    fun spotOf(page: Int) =
+        if (hidden.isEmpty()) page
+        else (0 until page).count { it !in hidden }.coerceAtMost((seen - 1).coerceAtLeast(0))
+
     val current
-        get() = wrap(pos.roundToInt())
+        get() = pageAt(wrap(pos.roundToInt()))
 
     /** The page it is going to, or is on. */
     val target
-        get() = if (spring.running) wrap(spring.goal.roundToInt()) else current
+        get() = if (spring.running) pageAt(wrap(spring.goal.roundToInt())) else current
+
+    /** The page next to that one, or null at the end. */
+    fun beside(by: Int): Int? {
+        val to = spotOf(target) + by
+        return if (to in 0 until seen || looping) pageAt(wrap(to)) else null
+    }
 
     val moving
         get() = spring.running
 
     private val looping
-        get() = loop && count > 1
+        get() = loop && seen > 1
 
     /** The next page is to the right, or to the left where one reads from the right. */
     private val way
@@ -53,7 +85,7 @@ open class Pager(c: Context) : ViewGroup(c) {
     }
 
     private fun wrap(i: Int) =
-        if (count == 0) 0 else if (looping) Math.floorMod(i, count) else i.coerceIn(0, count - 1)
+        if (seen == 0) 0 else if (looping) Math.floorMod(i, seen) else i.coerceIn(0, seen - 1)
 
     override fun onMeasure(ws: Int, hs: Int) {
         val w = MeasureSpec.getSize(ws)
@@ -71,12 +103,13 @@ open class Pager(c: Context) : ViewGroup(c) {
         place(pos)
     }
 
-    /** How far page i is from the middle now, the short way round when the pages loop. */
+    /** How far the page at a spot is from the middle now, the short way round when they loop. */
     fun offset(i: Int): Float {
         var d = i - pos
         if (looping) {
-            d -= count * floor((d + count / 2f) / count)
-            if (count == 2 && d == -1f && pos > current) d = 1f
+            val n = seen
+            d -= n * floor((d + n / 2f) / n)
+            if (n == 2 && d == -1f && pos > wrap(pos.roundToInt())) d = 1f
         }
         return d
     }
@@ -85,7 +118,11 @@ open class Pager(c: Context) : ViewGroup(c) {
         pos = p
         for (i in 0 until childCount) {
             val v = getChildAt(i)
-            val d = offset(i)
+            if (i in hidden) {
+                v.visibility = View.INVISIBLE
+                continue
+            }
+            val d = offset(spotOf(i))
             val see = abs(d) < 1f || overview
             // Hidden pages cost nothing to draw, and TalkBack and taps don't find them.
             v.visibility = if (see) View.VISIBLE else View.INVISIBLE
@@ -107,7 +144,7 @@ open class Pager(c: Context) : ViewGroup(c) {
 
     fun jump(i: Int) {
         spring.stop()
-        place(wrap(i).toFloat())
+        place(wrap(spotOf(i)).toFloat())
         onSettle?.invoke(current)
     }
 
@@ -122,7 +159,7 @@ open class Pager(c: Context) : ViewGroup(c) {
     fun drag(dx: Float) {
         var p = startPos - way * dx / width.coerceAtLeast(1)
         if (!looping) {
-            val end = (count - 1).coerceAtLeast(0).toFloat()
+            val end = (seen - 1).coerceAtLeast(0).toFloat()
             if (p < 0) p = -give(-p) else if (p > end) p = end + give(p - end)
         }
         place(p)
@@ -148,7 +185,7 @@ open class Pager(c: Context) : ViewGroup(c) {
     }
 
     fun go(to: Int, speed: Float = 0f) {
-        val end = if (looping) to else to.coerceIn(0, (count - 1).coerceAtLeast(0))
+        val end = if (looping) to else to.coerceIn(0, (seen - 1).coerceAtLeast(0))
         spring.start(pos, end.toFloat(), speed) {
             place(wrap(end).toFloat())
             onSettle?.invoke(current)
@@ -157,7 +194,7 @@ open class Pager(c: Context) : ViewGroup(c) {
 
     /** To a page by the nearest way. */
     fun goTo(page: Int) {
-        val d = offset(page)
+        val d = offset(spotOf(page))
         go((pos + d).roundToInt())
     }
 
@@ -187,7 +224,7 @@ open class Pager(c: Context) : ViewGroup(c) {
                 speed?.addMovement(e)
                 if (
                     !held &&
-                        count > 1 &&
+                        seen > 1 &&
                         abs(e.x - x0) > slop &&
                         abs(e.x - x0) > abs(e.y - y0) * 1.4f
                 ) {

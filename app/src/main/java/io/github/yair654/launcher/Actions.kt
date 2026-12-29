@@ -11,7 +11,7 @@ import android.widget.Toast
 
 /**
  * Actions for gestures, icon swipes and buttons. Stored as text: "" for nothing, a word from [own],
- * "app:<package/class|user>", "short:<package>|<user>|<id>" or "folder:<id>".
+ * "app:<package/class|user>", "short:<package>|<user>|<id>", "folder:<id>" or "widget:<id>".
  */
 object Actions {
     private val engines =
@@ -68,6 +68,10 @@ object Actions {
             "wallpaper" to R.string.change_wallpaper,
         )
 
+    /** The widget an action opens. */
+    fun popup(a: String) =
+        a.takeIf { it.startsWith("widget:") }?.drop(7)?.toLongOrNull()?.let { Store.byId(it) }
+
     fun icon(a: String) =
         when (a) {
             "search" -> R.drawable.s_search
@@ -103,6 +107,7 @@ object Actions {
                         Apps.shortcut(p, id, u.toLongOrNull() ?: 0)?.shortLabel?.toString()
                     } ?: words(R.string.a_shortcut)
             a.startsWith("folder:") -> words(R.string.open_a_folder)
+            a.startsWith("widget:") -> popup(a)?.title ?: words(R.string.a_widget_that_is)
             else -> words(own.firstOrNull { it.first == a }?.second ?: R.string.nothing)
         }
 

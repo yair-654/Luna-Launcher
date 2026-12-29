@@ -72,8 +72,6 @@
     <string name="hide_this_app">Hide this app</string>
     <string name="it_leaves_the_drawer">It leaves the drawer and search. You can still keep it on the home screen.</string>
     <string name="opens_the_folder">Opens the folder</string>
-    <string name="use_this_name_everywhere">Use this name everywhere</string>
-    <string name="in_the_app_drawer">In the app drawer and in search too</string>
     <string name="looks_like_one_app">Looks like one app</string>
     <string name="it_shows_its_first">It shows its first app\'s icon. Tap opens that app, swipe up opens the folder.</string>
     <string name="show_a_small_arrow">Show a small arrow under it</string>
@@ -94,9 +92,6 @@
     <string name="no_app_on_the">No app on the phone can do that</string>
 
     <!-- FirstRun.kt -->
-    <string name="coming_from_nova_first">Coming from Nova? First make a backup in Nova: Nova settings, Backup and import, Backup. The file is read here on your phone. This app has no internet access.</string>
-    <string name="bring_in_my_nova">Bring in my Nova backup</string>
-    <string name="start_fresh">Start fresh</string>
     <string name="that_file_couldnt_be">That file couldn\'t be read</string>
     <string name="it_doesnt_look_like">It doesn\'t look like a Nova backup. Its name should end in .novabackup.</string>
     <string name="choose_another">Choose another</string>
@@ -104,7 +99,7 @@
     <string name="android_wants_your_ok">Android wants your OK for each widget in a new launcher. They keep their places here.</string>
     <string name="copy_the_names_of">Copy the names of settings that didn\'t come over</string>
     <string name="only_the_names_like">Only the names, like \"desktop_lock\". No values, and no apps.</string>
-    <string name="this_replaces_your_home">This replaces your home screen here. You can undo it in Settings, Backup and import.</string>
+    <string name="this_replaces_your_home">This replaces your home screen and settings now. Save a backup first if you want to keep them.</string>
     <string name="use_it">Use it</string>
 
     <!-- HomeActivity.kt -->
@@ -362,7 +357,6 @@
     <string name="space_around_widgets">Space around widgets</string>
     <string name="one_widget_can_also">One widget can also go without it: hold it, then No margin</string>
     <string name="let_widgets_overlap">Let widgets overlap</string>
-    <string name="then_hold_a_widget">Then hold a widget and choose To front or To back</string>
     <string name="to_change_a_widgets">To change a widget\'s size, hold it and let go, then pull its edges.</string>
     <string name="layout">Layout</string>
     <string name="style">Style</string>
@@ -497,11 +491,6 @@
     <string name="replaces_your_home_screen">Replaces your home screen and settings</string>
     <string name="include_in_the_phones">Include in the phone\'s backup</string>
     <string name="when_the_phone_backs">When the phone backs up its apps, or moves them to a new phone. Your list of hidden apps goes with it.</string>
-    <string name="undo_the_last_import">Undo the last import</string>
-    <string name="go_back">Go back?</string>
-    <string name="your_home_screen_and">Your home screen and settings return to how they were before the last import or restore. Widgets need a tap to turn on again.</string>
-    <string name="go_back_2">Go back</string>
-    <string name="the_saved_copy_cant">The saved copy can\'t be read</string>
     <string name="reset_all_settings">Reset all settings</string>
     <string name="your_home_screen_folders">Your home screen, folders and hidden apps stay</string>
     <string name="reset_all_settings_2">Reset all settings?</string>
@@ -526,7 +515,6 @@
     <string name="backup_saved">Backup saved</string>
     <string name="the_backup_couldnt_be">The backup couldn\'t be saved there</string>
     <string name="restore_this_backup">Restore this backup?</string>
-    <string name="it_takes_the_place">It takes the place of your home screen and settings now.</string>
     <string name="restore">Restore</string>
     <string name="restored">Restored</string>
     <string name="that_isnt_a_backup">That isn\'t a backup from this launcher</string>
@@ -537,8 +525,6 @@
     <string name="an_icon_that_opens">An icon that opens the drawer, locks the screen and more</string>
     <string name="what_should_it_do">What should it do?</string>
     <string name="options">Options</string>
-    <string name="to_front">To front</string>
-    <string name="to_back">To back</string>
     <string name="add_margin">Add margin</string>
     <string name="no_margin">No margin</string>
 
@@ -554,13 +540,124 @@
     <string name="log_saved">Log saved</string>
     <string name="the_log_couldnt_be">The log couldn\'t be saved there</string>
 
+    <!-- Prefs, SettingsActivity -->
+    <string name="keep_their_own_icon">Keep their own icon</string>
+    <string name="one_color_too">One color too</string>
+    <string name="one_color_icons">One-color icons</string>
+    <string name="simple_icons_in_a">Simple icons in a color that fits your wallpaper</string>
+    <string name="simple_icons_in_your">Simple icons in your accent color</string>
+    <string name="apps_without_a_one">Apps without a one-color icon</string>
+    <string name="not_every_app_comes">Not every app comes with one</string>
+
+    <!-- SettingsActivity, AutoBackup -->
+    <string name="it_takes_the_place">It takes the place of your home screen and settings now. Save a backup first if you want to keep them.</string>
+    <string name="it_was_saved_without">It was saved without your hidden apps, so those stay as they are on this phone.</string>
+    <string name="automatic_backups">Automatic backups</string>
+    <string name="save_a_backup_every">Save a backup every week</string>
+    <string name="into_a_folder_you">Into a folder you choose. The last 5 are kept.</string>
+    <string name="the_last_one_couldnt">The last one couldn\'t be saved. Tap to choose the folder again.</string>
+    <string name="backup_folder">Backup folder</string>
+    <string name="include_hidden_apps">Include hidden apps</string>
+    <string name="off_the_backups_leave">Off: the backups leave them out, since your fingerprint can\'t guard a file</string>
+    <string name="put_hidden_apps_in">Put hidden apps in the backups?</string>
+    <string name="anyone_who_opens_a">Anyone who opens a backup file can see which apps you hide, without your fingerprint or PIN.</string>
+    <string name="include_them">Include them</string>
+
+    <!-- Pickers, Actions, Stacks -->
+    <string name="open_a_widget">Open a widget</string>
+    <string name="over_the_home_screen">Over the home screen, until you tap beside it</string>
+    <string name="which_widget">Which widget?</string>
+    <string name="a_widget_that_is">A widget that is gone</string>
+    <string name="that_widget_is_gone">That widget is gone</string>
+    <string name="stack_them">Stack them</string>
+    <string name="add_to_the_stack">Add to the stack</string>
+    <string name="add_widget">Add widget</string>
+    <string name="put_one_widget_on">Put one widget on the middle of another to stack them, and swipe sideways to switch. A swipe on an app can also open a widget: hold the app, then Edit name and icon.</string>
+
+    <!-- Several.kt -->
+    <string name="select_more">Select more</string>
+    <string name="choose_at_least_two">Choose at least two apps</string>
+    <string name="hold_one_of_them">Hold one of them to move them all</string>
+
+    <!-- TabIdeas.kt -->
+    <string name="suggest_tabs">Suggest tabs</string>
+    <string name="sorts_your_apps_by">Sorts your apps by what they do, and shows you first</string>
+    <string name="your_apps_by_what">Your apps by what they do. Turn off what you don\'t want; every tab can be changed later, and all apps stay in the main one too.</string>
+    <string name="make_these_tabs">Make these tabs</string>
+    <string name="there_arent_enough_apps">There aren\'t enough apps of one kind for more tabs</string>
+    <string name="chat">Chat</string>
+    <string name="photos_and_media">Photos and media</string>
+    <string name="travel">Travel</string>
+    <string name="money">Money</string>
+    <string name="shopping">Shopping</string>
+    <string name="news_and_books">News and books</string>
+    <string name="health">Health</string>
+    <string name="tools">Tools</string>
+
+    <!-- PagesByTime.kt -->
+    <string name="a_page_that_is">A page that is hidden keeps everything on it. Your main page is always there.</string>
+    <string name="always_there">Always there</string>
+    <string name="your_main_page">Your main page</string>
+    <string name="at_certain_hours">At certain hours</string>
+    <string name="from">From</string>
+    <string name="until">Until</string>
+    <string name="on_these_days">On these days</string>
+    <string name="an_empty_page">An empty page</string>
+    <string name="when_should_it_show">When should it show?</string>
+    <string name="add_another_page_to">Add another page to the home screen first</string>
+
+    <!-- ItemMenu.kt -->
+    <string name="edit">Edit</string>
+    <string name="select">Select</string>
+    <string name="add">Add</string>
+    <string name="info">Info</string>
+    <string name="sort">Sort</string>
+    <string name="unlock">Unlock</string>
+
+    <!-- Onboarding.kt -->
+    <string name="where_are_you_coming">Where are you coming from?</string>
+    <string name="from_nova_launcher">From Nova Launcher</string>
+    <string name="with_a_backup_you">With a backup you made in Nova: its settings, then Backup and import. Your pages, folders and settings come along.</string>
+    <string name="from_a_luna_backup">From a Luna backup</string>
+    <string name="from_another_phone_or">From another phone, or from before</string>
+    <string name="start_fresh">Start fresh</string>
+    <string name="set_things_up_in">Set things up in a minute</string>
+    <string name="how_much_fits_on">How much fits on a page?</string>
+    <string name="every_number_can_be">Every number can be changed later.</string>
+    <string name="roomy">Roomy</string>
+    <string name="balanced">Balanced</string>
+    <string name="full">Full</string>
+    <string name="how_should_icons_look">How should icons look?</string>
+    <string name="the_same_shape_for">The same shape for all of them, or a pack you installed.</string>
+    <string name="make_it_your_home">Make it your home screen</string>
+    <string name="the_home_button_and">The Home button and the swipe home will bring you here.</string>
+    <string name="use_luna">Use Luna</string>
+    <string name="youre_home">You\'re home</string>
+    <string name="swipe_up_for_all">Swipe up for all your apps. Hold an empty spot to change things, and an app to move it.</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="later">Later</string>
+    <string name="lets_go">Let\'s go</string>
+    <string name="backups_are_read_here">Backups are read here on your phone. Luna has no internet access.</string>
+
+    <!-- Stacks.kt -->
+    <string name="unstack">Unstack</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="bring_forward">Bring forward</string>
+    <string name="send_behind">Send behind</string>
+    <string name="then_hold_a_widget">Then hold a widget and choose Bring forward or Send behind</string>
+    <string name="show_a_page_only">Show a page only at certain hours</string>
+
+    <!-- PagesByTime.kt -->
+    <string name="scheduled_pages">Scheduled pages</string>
+
     <!-- With something put in -->
     <string name="turn_on_in_list">Turn on \"%s\" in this list, then try again</string>
     <string name="in_degrees">%s (degrees)</string>
     <string name="search_the_web_for">Search the web for \"%s\"</string>
     <string name="search_with">Search %1$s for \"%2$s\"</string>
     <string name="edit_the_tab">Edit the \"%s\" tab</string>
-    <string name="welcome">Welcome to %s</string>
     <string name="cant_be_opened">%s can\'t be opened</string>
     <string name="add_this">Add \"%s\"?</string>
     <string name="set_up">Set up %s</string>
@@ -575,12 +672,20 @@
     <string name="version">Version %s beta</string>
     <string name="use_as_home">Use %s as your home screen</string>
     <string name="typing_shows_them">Typing \"%s\" in app search shows them</string>
-    <string name="back_to_how_it_was">Back to how it was on %s</string>
     <string name="now_does">%1$s (now: %2$s)</string>
     <string name="in_folder">In \"%s\"</string>
     <string name="in_cover_folder">In \"%s\", looks like one app</string>
     <string name="screen_service">Launcher gestures: lock screen and recent apps</string>
     <string name="screen_service_about">Lets a gesture lock the screen, show recent apps or open the power menu. It can\'t read your screen.</string>
+    <string name="stack_page">Widget stack, %d of %d</string>
+    <string name="names_and_more">%s and %d more</string>
+    <string name="page_number">Page %d</string>
+    <string name="page_hours">%s to %s</string>
+    <string name="page_hours_days">%s, %s to %s</string>
+    <string name="step_of">Step %d of %d</string>
+    <string name="uninstall_short">Uninstall</string>
+    <string name="into_folder">Into \"%s\"</string>
+    <string name="into_folder_last">Into \"%s\". Last saved %s.</string>
 
     <!-- Counted -->
     <plurals name="pages">
@@ -622,6 +727,14 @@
     <plurals name="goes_with_page">
         <item quantity="one">What is on it goes with it: 1 thing. The apps stay on the phone.</item>
         <item quantity="other">What is on it goes with it: %d things. The apps stay on the phone.</item>
+    </plurals>
+    <plurals name="chosen">
+        <item quantity="one">1 chosen</item>
+        <item quantity="other">%d chosen</item>
+    </plurals>
+    <plurals name="removed_several">
+        <item quantity="one">1 removed</item>
+        <item quantity="other">%d removed</item>
     </plurals>
     <plurals name="lost">
         <item quantity="one">1 thing of a kind only Nova has couldn\'t come over.</item>

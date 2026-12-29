@@ -660,7 +660,7 @@ class LogicTest {
         Prefs.hiddenAuth.value = true
         Prefs.deskCols.value = 7
         Prefs.webOwn.value = "https://my.own/?q=%s"
-        Apps.hide(key("a.bank"), true)
+        onMain { Apps.hide(key("a.bank"), true) }
         Log.error("opening an app", IllegalStateException("a.bank.Main isn't there"))
         val s = Log.read(c)
         assertTrue(s, "Error while opening an app" in s && "desk_cols=7" in s)
@@ -996,8 +996,7 @@ class LogicTest {
                     "INSERT INTO allapps VALUES ('a.cam/a.cam.Main',-1,'Snap',''),('a.maps/a.maps.Main',-1,'','content://x/customIcons/4')"
                 )
             }
-        val r = NovaImport(c).read(ByteArrayInputStream(zip))
-        onMain { NovaImport.apply(r) }
+        withApps { NovaImport.apply(NovaImport(c).read(ByteArrayInputStream(zip))) }
         val by = Store.items.associateBy { it.id }
         assertTrue("a tap opens the first app", by[1L]!!.cover)
         assertEquals("", by[1L]!!.swipeUp)
@@ -1050,15 +1049,142 @@ class LogicTest {
     }
 
     @Test
-    fun importCanBeUndone() {
+    fun backupBringsEverythingBack() {
         cover()
-        Backup.keep(c)
+        Prefs.deskCols.value = 6
         val before = Store.items.map { "${it.id} ${it.kind} ${it.box}" }
+        val o = ByteArrayOutputStream()
+        Backup.write(o)
         Store.replaceAll(emptyList())
         Prefs.deskCols.value = 8
-        Backup.goBack(c)
+        Backup.read(o.toByteArray().inputStream())
         assertEquals(before, Store.items.map { "${it.id} ${it.kind} ${it.box}" })
-        assertEquals(5, Prefs.deskCols.value)
+        assertEquals(6, Prefs.deskCols.value)
+    }
+
+    @Test
+    fun backupWithoutHiddenAppsTellsNothingOfThem() = withApps {
+        val bank = key("a.bank")
+        Prefs.hidden.value = setOf(bank)
+        Prefs.hiddenCode.value = "sunrise"
+        Prefs.gestures.first { it.first.key == "g_double" }.first.value = "app:$bank"
+        Apps.setEdit(bank, "Money", null)
+        Tab.save(listOf(Tab("Mine", listOf(bank, key("a.cam")), false)))
+        val f = Item(kind = Kind.FOLDER, title = "Mix")
+        val only = Item(kind = Kind.FOLDER, x = 4)
+        Store.save(f, only)
+        Store.save(
+            Item(
+                kind = Kind.APP,
+                container = f.id,
+                target = "a.bank/a.bank.Main",
+                user = Apps.mySerial,
+            ),
+            Item(
+                kind = Kind.APP,
+                container = f.id,
+                target = "a.cam/a.cam.Main",
+                user = Apps.mySerial,
+            ),
+            Item(
+                kind = Kind.APP,
+                container = only.id,
+                target = "a.bank/a.bank.Main",
+                user = Apps.mySerial,
+            ),
+            Item(
+                kind = Kind.APP,
+                x = 8,
+                target = "a.maps/a.maps.Main",
+                user = Apps.mySerial,
+                swipeUp = "app:$bank",
+                swipeDown = "drawer",
+            ),
+        )
+        val all = Backup.take(false)
+        val said = all.toString()
+        for (s in listOf("a.bank", "sunrise", "Money")) assertFalse("$s is in it", s in said)
+        assertTrue(Backup.leavesOutHidden(all))
+        Backup.put(all)
+        assertEquals("what is hidden here stays so", setOf(bank), Prefs.hidden.value)
+        assertEquals("sunrise", Prefs.hiddenCode.value)
+        assertEquals("a folder of two and a map", 3, Store.items.size)
+        assertEquals("drawer", Store.items.first { it.target.startsWith("a.maps") }.swipeDown)
+        assertTrue("with them it says so", "a.bank" in Backup.take().toString())
+    }
+
+    @Test
+    fun automaticBackupsComeWeekly() {
+        val day = 24 * 60 * 60 * 1000L
+        val now = 1_000 * day
+        assertFalse("off", AutoBackup.isDue(now))
+        Prefs.autoFolder.value = "content://somewhere/tree/x"
+        assertTrue("the first", AutoBackup.isDue(now))
+        Prefs.autoLast.value = "${now - 6 * day}"
+        assertFalse(AutoBackup.isDue(now))
+        Prefs.autoLast.value = "${now - 7 * day}"
+        assertTrue(AutoBackup.isDue(now))
+        Prefs.autoLast.value = "${now + 400 * day}"
+        assertTrue("the clock was wrong when it was saved", AutoBackup.isDue(now))
+        assertFalse("a folder is of this phone alone", "somewhere" in Backup.take().toString())
+        Prefs.hidden.value = setOf(key("a.bank"))
+        assertTrue(AutoBackup.tells)
+        Prefs.hiddenAuth.value = true
+        assertFalse("their lock guards them there too", AutoBackup.tells)
+        Prefs.autoHidden.value = true
+        assertTrue(AutoBackup.tells)
+    }
+
+    // Stacks
+
+    private fun widget(x: Int, y: Int, w: Int = 4, h: Int = 4) =
+        Item(kind = Kind.WIDGET, x = x, y = y, w = w, h = h, target = "a.b/a.b.W$x", widgetId = 0)
+            .also { Store.save(it) }
+
+    @Test
+    fun widgetsStackAndComeApart() {
+        val a = widget(0, 0)
+        val b = widget(4, 0, 2, 2)
+        val c = widget(0, 4)
+        val s = Stacks.put(b, a)
+        assertEquals(Kind.STACK, s.kind)
+        assertEquals("in the place of the one below", Box(s.id, 0, 0, 4, 4), s.box)
+        assertEquals(listOf(a, b), Store.inside(s))
+        assertEquals("the new one shows", "1", s.extra)
+        assertSame("a third goes in the same stack", s, Stacks.put(c, s))
+        assertEquals(listOf(a, b, c), Store.inside(s))
+        val o = ByteArrayOutputStream()
+        Backup.write(o)
+        Stacks.takeOut(b, s)
+        assertEquals(Item.DESK, b.container)
+        assertEquals("the size it had", 2 to 2, b.w to b.h)
+        Stacks.takeOut(c, s)
+        assertNull("a stack of one is that widget", Store.byId(s.id))
+        assertEquals(Box(a.id, 0, 0, 4, 4), a.box)
+        Backup.read(o.toByteArray().inputStream())
+        assertEquals(3, Store.inside(Store.items.first { it.kind == Kind.STACK }).size)
+    }
+
+    @Test
+    fun stackOntoAWidgetBringsAllOfIt() {
+        val s = Stacks.put(widget(4, 0), widget(0, 0))
+        val d = widget(0, 4)
+        val t = Stacks.put(s, d)
+        assertEquals(3, Store.inside(t).size)
+        assertNull(Store.byId(s.id))
+        assertEquals("all of it goes", 4, Store.delete(t).size)
+        assertEquals(0, Store.items.size)
+    }
+
+    @Test
+    fun popupsStayOnlyWhileSomethingOpensThem() {
+        val p = widget(0, 0).also { it.container = Item.POPUP }
+        val q = widget(2, 0).also { it.container = Item.POPUP }
+        Store.save(p, q)
+        Store.save(Item(kind = Kind.APP, target = "a.cam/a.cam.Main", swipeUp = "widget:${p.id}"))
+        assertEquals(listOf(q), Store.loosePopups())
+        assertSame(p, Actions.popup("widget:${p.id}"))
+        assertNull(Actions.popup("widget:x"))
     }
 
     @Test
@@ -1204,5 +1330,308 @@ class LogicTest {
     fun nothingAsksForALockUnlessTurnedOn() {
         assertFalse(Prefs.hiddenAuth.def)
         assertFalse(Item(kind = Kind.FOLDER).locked)
+    }
+
+    // Icons
+
+    private fun drawn(draw: (android.graphics.Canvas, android.graphics.Paint) -> Unit) =
+        android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
+            .also { draw(android.graphics.Canvas(it), android.graphics.Paint(1)) }
+
+    private fun of(b: android.graphics.Bitmap) =
+        android.graphics.drawable.BitmapDrawable(c.resources, b)
+
+    /** A white box with round corners, a shadow and a blue dot in it. */
+    private fun dotted(round: Float) = drawn { k, p ->
+        p.color = -1
+        p.setShadowLayer(8f, 0f, 4f, 0x66000000)
+        k.drawRoundRect(14f, 14f, 178f, 178f, round, round, p)
+        p.clearShadowLayer()
+        p.color = 0xFF3355FF.toInt()
+        k.drawCircle(96f, 96f, 40f, p)
+    }
+
+    private fun clear(b: android.graphics.Bitmap, x: Float, y: Float) =
+        b.getPixel((b.width * x).toInt(), (b.height * y).toInt()) ushr 24 == 0
+
+    private fun color(b: android.graphics.Bitmap, x: Float, y: Float) =
+        b.getPixel((b.width * x).toInt(), (b.height * y).toInt())
+
+    @Test
+    fun boxesWithRoundCornersTakeTheShape() {
+        for (round in listOf(0f, 20f, 40f, 56f)) {
+            Prefs.iconShape.value = "circle"
+            Icons.shape(of(dotted(round))).let {
+                assertTrue("$round: the corner is gone", clear(it, .12f, .12f))
+                assertEquals("$round: white at the edge", -1, color(it, .5f, .06f))
+                assertEquals(0xFF3355FF.toInt(), color(it, .5f, .5f))
+            }
+            Prefs.iconShape.value = "square"
+            Icons.shape(of(dotted(round))).let {
+                for (x in listOf(.07f, .93f)) for (y in listOf(.07f, .93f)) assertTrue(
+                    "$round: a square is white up to its corners",
+                    android.graphics.Color.luminance(color(it, x, y)) > .95f,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun boxOnNothingInsideAShapeIconIsCutToo() {
+        Prefs.iconShape.value = "circle"
+        val box = drawn { k, p ->
+            p.color = -1
+            k.drawRoundRect(36f, 36f, 156f, 156f, 24f, 24f, p)
+        }
+        val d =
+            android.graphics.drawable.AdaptiveIconDrawable(
+                android.graphics.drawable.ColorDrawable(0),
+                of(box),
+            )
+        Icons.shape(d).let {
+            assertEquals("it fills the circle", -1, color(it, .5f, .06f))
+            assertTrue(clear(it, .12f, .12f))
+        }
+    }
+
+    @Test
+    fun iconsThatArentBoxesStay() {
+        val round = drawn { k, p ->
+            p.color = 0xFF00AA00.toInt()
+            k.drawCircle(96f, 96f, 90f, p)
+        }
+        assertSame(round, Icons.fit(round))
+        val ring = drawn { k, p ->
+            p.color = 0xFF00AA00.toInt()
+            p.style = android.graphics.Paint.Style.STROKE
+            p.strokeWidth = 12f
+            k.drawRect(20f, 20f, 172f, 172f, p)
+        }
+        assertSame("an open frame isn't a box", ring, Icons.fit(ring))
+        val arrow = drawn { k, p ->
+            p.color = 0xFF00AA00.toInt()
+            k.rotate(45f, 96f, 96f)
+            k.drawRect(40f, 40f, 152f, 152f, p)
+        }
+        assertSame(arrow, Icons.fit(arrow))
+    }
+
+    @Test
+    fun oneColorIcons() {
+        Prefs.iconShape.value = "circle"
+        Prefs.themed.value = true
+        Prefs.themedRest.value = "all"
+        Icons.recolor()
+        Icons.shape(of(dotted(30f))).let {
+            val back = color(it, .5f, .1f)
+            val ink = color(it, .5f, .5f)
+            assertNotEquals(back, ink)
+            assertEquals("solid", 255, back ushr 24)
+            assertTrue("the dot can be seen", Accent.contrast(back, ink) > 3)
+            assertTrue(clear(it, .1f, .1f))
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Prefs.themedRest.value = "own"
+            assertEquals(0xFF3355FF.toInt(), color(Icons.shape(of(dotted(30f))), .5f, .5f))
+        }
+        Prefs.themed.value = false
+        Icons.recolor()
+    }
+
+    /** All kinds of icons in all shapes, as one picture to look at. */
+    @Test
+    fun pictureOfAllIcons() {
+        val pm = c.packageManager
+        val real =
+            Apps.launcher
+                .getActivityList(null, Process.myUserHandle())
+                .mapNotNull { it.getIcon(Icons.density()) }
+                .take(14)
+        val all =
+            listOf(
+                of(dotted(0f)),
+                of(dotted(36f)),
+                of(
+                    drawn { k, p ->
+                        p.color = 0xFF00AA00.toInt()
+                        k.drawCircle(96f, 96f, 90f, p)
+                    }
+                ),
+            ) + real
+        val s = Icons.px
+        val sheet =
+            android.graphics.Bitmap.createBitmap(
+                s * all.size,
+                s * 8,
+                android.graphics.Bitmap.Config.ARGB_8888,
+            )
+        val k = android.graphics.Canvas(sheet)
+        k.drawColor(0xFF45617C.toInt())
+        val shapes = Prefs.iconShape.options.map { it.first }
+        for (themed in listOf(false, true)) {
+            Prefs.themed.value = themed
+            Prefs.themedRest.value = "all"
+            Icons.recolor()
+            (if (themed) shapes.take(2) else shapes).forEachIndexed { y, shape ->
+                Prefs.iconShape.value = shape
+                all.forEachIndexed { x, d ->
+                    k.drawBitmap(
+                        Icons.shape(d),
+                        s * x.toFloat(),
+                        s * (y + if (themed) shapes.size else 0).toFloat(),
+                        null,
+                    )
+                }
+            }
+        }
+        Prefs.themed.value = false
+        Icons.recolor()
+        c.openFileOutput("icons.png", 0).use {
+            sheet.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        assertNotNull(pm)
+    }
+
+    // Pages by time, and suggested tabs
+
+    @Test
+    fun hoursOfPages() {
+        val sunday = 1
+        val monday = 2
+        val saturday = 7
+        val work = PagesByTime.Rule(9 * 60, 17 * 60, setOf(sunday, monday))
+        assertTrue(work.fits(sunday, 9 * 60))
+        assertTrue(work.fits(monday, 16 * 60 + 59))
+        assertFalse("until means before", work.fits(monday, 17 * 60))
+        assertFalse("another day", work.fits(saturday, 12 * 60))
+        val night = PagesByTime.Rule(22 * 60, 6 * 60, setOf(saturday))
+        assertTrue(night.fits(saturday, 23 * 60))
+        assertTrue("still Saturday's night", night.fits(sunday, 60))
+        assertFalse("Friday's night isn't", night.fits(saturday, 60))
+        assertFalse(night.fits(sunday, 23 * 60))
+        assertTrue("a whole day", PagesByTime.Rule(60, 60).fits(3, 0))
+    }
+
+    @Test
+    fun rulesStayWithTheirPages() {
+        PagesByTime.set(1, PagesByTime.Rule(0, 1))
+        PagesByTime.set(3, PagesByTime.Rule(1, 2, setOf(4)))
+        PagesByTime.moved { if (it >= 1) it + 1 else it }
+        assertEquals(setOf(2, 4), PagesByTime.rules().keys)
+        assertEquals(PagesByTime.Rule(1, 2, setOf(4)), PagesByTime.rules()[4])
+        PagesByTime.moved { if (it == 2) null else if (it > 2) it - 1 else it }
+        assertEquals("one was removed", setOf(3), PagesByTime.rules().keys)
+        assertEquals(setOf(3), PagesByTime.hidden(PagesByTime.rules(), 1, 600))
+        Prefs.pages.value = 5
+        Prefs.defaultPage.value = 3
+        assertEquals(
+            "the main page is always there",
+            emptySet<Int>(),
+            PagesByTime.hidden(PagesByTime.rules(), 1, 600),
+        )
+        PagesByTime.set(3, null)
+        assertEquals("{}", Prefs.pageRules.value)
+        Prefs.pageRules.value = "broken"
+        assertEquals(emptyMap<Int, PagesByTime.Rule>(), PagesByTime.rules())
+    }
+
+    @Test
+    fun newThingsDontLandOnHiddenPages() {
+        Prefs.pages.value = 3
+        PagesByTime.set(1, PagesByTime.Rule(0, 1))
+        PagesByTime.hidden(PagesByTime.rules(), 1, 600)
+        for (x in 0 until 5) for (y in 0 until 5) Store.save(
+            Item(kind = Kind.APP, x = x * 2, y = y * 2)
+        )
+        val i = Item(kind = Kind.APP)
+        Store.placeAnywhere(i)
+        assertEquals(2, i.screen)
+        Prefs.pageRules.reset()
+        PagesByTime.hidden()
+    }
+
+    @Test
+    fun appsGoInTheRightTab() {
+        assertEquals(TabIdeas.Sort.CHAT, TabIdeas.sort("com.whatsapp"))
+        assertEquals(TabIdeas.Sort.CHAT, TabIdeas.sort("org.telegram.messenger"))
+        assertEquals(TabIdeas.Sort.TRAVEL, TabIdeas.sort("com.ubercab"))
+        assertEquals("not the rides", TabIdeas.Sort.SHOPPING, TabIdeas.sort("com.ubercab.eats"))
+        assertNull(TabIdeas.sort("com.whatsappy"))
+    }
+
+    @Test
+    fun tabsAreSuggestedOnlyForEnoughApps() = withApps {
+        Apps.set(
+            listOf(
+                app("com.whatsapp", "WhatsApp"),
+                app("org.telegram.messenger", "Telegram"),
+                app("com.discord", "Discord"),
+                app("com.waze", "Waze"),
+                app("a.odd", "Something"),
+            )
+        )
+        val l = TabIdeas.all()
+        assertEquals(listOf(TabIdeas.Sort.CHAT), l.map { it.first })
+        assertEquals(3, l[0].second.size)
+        Prefs.hidden.value = setOf(key("com.discord"))
+        Apps.changed()
+        assertEquals("a hidden app isn't counted", 0, TabIdeas.all().size)
+        Prefs.hidden.value = emptySet()
+        Apps.changed()
+        Tab.save(listOf(Tab(words(R.string.chat), emptyList(), false)))
+        assertEquals("there is one already", 0, TabIdeas.all().size)
+    }
+
+    @Test
+    fun oldIconsAllGetTheShape() {
+        Prefs.iconShape.value = "square"
+        val round = drawn { k, p ->
+            p.color = 0xFF00AA00.toInt()
+            k.drawCircle(96f, 96f, 90f, p)
+        }
+        Icons.shape(of(round)).let {
+            assertEquals("a circle grows into the shape", 0xFF00AA00.toInt(), color(it, .5f, .5f))
+            val corner = color(it, .1f, .1f)
+            assertEquals("in its own color", 255, corner ushr 24)
+            assertTrue(corner shr 8 and 255 > 150)
+        }
+        val lens = drawn { k, p ->
+            p.color = 0xFF3355FF.toInt()
+            k.drawCircle(80f, 80f, 72f, p)
+            p.strokeWidth = 24f
+            k.drawLine(125f, 125f, 180f, 180f, p)
+        }
+        Icons.shape(of(lens)).let {
+            assertEquals("a circle with a handle isn't one", -1, color(it, .1f, .1f))
+        }
+        // Several pieces: together they fill the place, and still there is no shape.
+        val pieces = drawn { k, p ->
+            p.color = 0xFFC9A24A.toInt()
+            k.drawRect(40f, 4f, 152f, 110f, p)
+            p.color = 0xFF442200.toInt()
+            for (x in 0..5) k.drawRect(8f + x * 30, 130f, 28f + x * 30, 186f, p)
+        }
+        Icons.shape(of(pieces)).let {
+            assertEquals("on a white one", -1, color(it, .07f, .5f))
+            assertEquals(0xFFC9A24A.toInt(), color(it, .5f, .3f))
+        }
+        Prefs.iconReshape.value = false
+        assertTrue("or as it came", clear(Icons.shape(of(pieces)), .05f, .5f))
+    }
+
+    @Test
+    fun moonGrows() {
+        fun area(lit: Float): Int {
+            val all = android.graphics.Region(0, 0, 200, 200)
+            val r =
+                android.graphics.Region().apply {
+                    setPath(Onboarding.moon(100f, 100f, 90f, lit), all)
+                }
+            return (0 until 200).sumOf { x -> (0 until 200).count { r.contains(x, it) } }
+        }
+        val l = listOf(.14f, .42f, .72f, 1f).map { area(it) }
+        assertEquals("fuller every step", l.sorted(), l)
+        assertEquals("full", (Math.PI * 90 * 90).toFloat(), l[3].toFloat(), 700f)
+        assertEquals("a thin one", l[3] * .14f, l[0].toFloat(), l[3] * .05f)
     }
 }

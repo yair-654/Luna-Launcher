@@ -42,7 +42,9 @@ class HomeActivity : Activity() {
      * own.
      */
     private var pending: Item? = null
+    private var ready: () -> Unit = {}
     val files = Files(this)
+    var onboarding: Onboarding? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -51,6 +53,7 @@ class HomeActivity : Activity() {
         host = WidgetHost(applicationContext, HOST)
         home = HomeView(this)
         setContentView(home)
+        there = java.lang.ref.WeakReference(this)
         applyWindow()
         Apps.listen(appsChanged)
         Apps.onAdded = { a ->
@@ -81,8 +84,10 @@ class HomeActivity : Activity() {
                 back()
             }
         if (Apps.ready) home.sync()
+        Store.loosePopups().forEach { Store.delete(it) }
         dropLostWidgets()
-        if (Prefs.firstRun.value) home.post { FirstRun(this).show() }
+        if (Prefs.firstRun.value)
+            home.post { if (!isFinishing) onboarding = Onboarding(this).also { it.show() } }
         pinRequest(intent)
         if (Prefs.answers.value) main.postDelayed({ Answers.warm(applicationContext) }, 2500)
     }
@@ -90,6 +95,7 @@ class HomeActivity : Activity() {
     override fun attachBaseContext(c: Context) = super.attachBaseContext(Words.wrap(c))
 
     override fun onDestroy() {
+        onboarding?.close()
         Apps.unlisten(appsChanged)
         Apps.onAdded = null
         Apps.onRemoved = null
@@ -102,6 +108,7 @@ class HomeActivity : Activity() {
     override fun onStart() {
         super.onStart()
         shown = true
+        registerReceiver(pagesMayChange, IntentFilter(Intent.ACTION_TIME_TICK))
         try {
             host.startListening()
         } catch (e: Exception) {
@@ -112,18 +119,22 @@ class HomeActivity : Activity() {
     override fun onStop() {
         super.onStop()
         shown = false
+        unregisterReceiver(pagesMayChange)
         Auth.forget()
         try {
             host.stopListening()
         } catch (_: Exception) {}
         home.settle()
+        AutoBackup.check(this)
     }
 
     override fun onResume() {
         super.onResume()
+        if (Icons.recolor()) home.restyle()
         home.onShown()
         Apps.recheck()
-        if (widgetsWait) {
+        onboarding?.resumed()
+        if (widgetsWait && onboarding == null) {
             widgetsWait = false
             home.post { offerWidgets() }
         }
@@ -131,6 +142,7 @@ class HomeActivity : Activity() {
 
     override fun onConfigurationChanged(c: Configuration) {
         super.onConfigurationChanged(c)
+        Icons.recolor()
         applyWindow()
         home.restyle()
     }
@@ -141,7 +153,14 @@ class HomeActivity : Activity() {
     }
 
     // Imports and restores change many settings at once, so handle them together.
-    private val quiet = setOf("open_counts", "last_opens", "first_run", "hidden_code")
+    private val quiet =
+        setOf("open_counts", "last_opens", "first_run", "hidden_code") +
+            setOf(
+                "auto_backup_folder",
+                "auto_backup_last",
+                "auto_backup_failed",
+                "auto_backup_hidden",
+            )
     private val again = Runnable {
         if (spoken != Prefs.language.value) return@Runnable recreate()
         applyWindow()
@@ -159,6 +178,11 @@ class HomeActivity : Activity() {
                             "icon_pack",
                             "icon_shape",
                             "icon_reshape",
+                            "icon_one_color",
+                            "icon_one_color_rest",
+                            "accent",
+                            "accent_color",
+                            "night",
                             "desk_icon",
                             "dock_icon",
                             "drawer_icon",
@@ -181,6 +205,12 @@ class HomeActivity : Activity() {
                     home.sync()
                 }
             }
+        }
+
+    /** Only while the home screen is in view, once a minute. */
+    private val pagesMayChange =
+        object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) = home.hidePages()
         }
 
     private fun applyWindow() {
@@ -333,7 +363,8 @@ class HomeActivity : Activity() {
             Kind.FOLDER ->
                 if (i.cover) Store.inside(i).firstOrNull()?.let { open(it, v) }
                 else home.openFolder(i, v)
-            Kind.WIDGET -> {}
+            Kind.WIDGET,
+            Kind.STACK -> {}
         }
     }
 
@@ -381,6 +412,9 @@ class HomeActivity : Activity() {
                     }
             a.startsWith("folder:") ->
                 a.drop(7).toLongOrNull()?.let { Store.byId(it) }?.let { home.openFolder(it, v) }
+            a.startsWith("widget:") ->
+                Actions.popup(a)?.let { home.popUp(it, v) }
+                    ?: say(words(R.string.that_widget_is_gone))
             a == "drawer" -> home.drawer.slide(true)
             a == "search" -> home.drawer.search()
             a == "notifications" ->
@@ -590,9 +624,9 @@ class HomeActivity : Activity() {
 
     /**
      * Gives a placed widget its number, asking the user first where Android needs that, then its
-     * own setup screen.
+     * own setup screen. [then] comes once it can be shown.
      */
-    fun setUp(i: Item) {
+    fun setUp(i: Item, then: () -> Unit = {}) {
         val info =
             provider(i)
                 ?: run {
@@ -602,6 +636,7 @@ class HomeActivity : Activity() {
         val id = host.allocateAppWidgetId()
         i.widgetId = id
         pending = i
+        ready = then
         // Set the size before the first update, since some widgets never check again.
         val p = home.page(home.desk.current)
         val d = resources.displayMetrics.density
@@ -639,7 +674,9 @@ class HomeActivity : Activity() {
     private fun waiting() =
         Store.items
             .filter { it.kind == Kind.WIDGET && it.widgetId == 0 && provider(it) != null }
-            .sortedBy { it.screen }
+            .sortedBy { pageOf(it) }
+
+    private fun pageOf(i: Item) = (Store.byId(i.container) ?: i).screen
 
     fun offerWidgets() {
         val n = waiting().size
@@ -661,7 +698,7 @@ class HomeActivity : Activity() {
             next()
             return
         }
-        home.desk.goTo(i.screen)
+        if (i.container != Item.POPUP) home.desk.goTo(pageOf(i))
         home.post { setUp(i) }
     }
 
@@ -701,6 +738,7 @@ class HomeActivity : Activity() {
         if (ok) {
             Store.save(i)
             home.renew(i)
+            ready()
             next()
             return
         }
@@ -727,6 +765,11 @@ class HomeActivity : Activity() {
             CONFIGURE -> widgetDone(ok)
             Files.REQUEST -> files.result(data?.data?.takeIf { ok })
             FirstRun.IMPORT -> data?.data?.takeIf { ok }?.let { FirstRun(this).import(it) }
+            FirstRun.RESTORE ->
+                data
+                    ?.data
+                    ?.takeIf { ok }
+                    ?.let { FirstRun(this).restore(it) { onboarding?.imported() } }
         }
     }
 
@@ -790,6 +833,11 @@ class HomeActivity : Activity() {
     }
 
     companion object {
+        /** The one there is, for the previews in the settings. */
+        val now
+            get() = there?.get()
+
+        private var there: java.lang.ref.WeakReference<HomeActivity>? = null
         var widgetsWait = false
         const val HOST = 1948
         const val BIND = 1

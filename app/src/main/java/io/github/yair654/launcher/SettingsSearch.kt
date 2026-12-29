@@ -160,6 +160,8 @@ object SettingsSearch {
             R.string.icon_pack to "theme,themes,icons,ערכת נושא,ערכות נושא,אייקונים",
             R.string.icon_shape to "circle,square,squircle,adaptive,עיגול,ריבוע,אייקונים",
             R.string.reshape_old_icons to "legacy,adaptive,white background,רקע לבן",
+            R.string.one_color_icons to
+                "themed icons,monochrome,material you,minimal,single color,סמלים ערוכים,מונוכרום,ערכת נושא",
             R.string.font_of_app_names to "typeface,text style,typography,פונט,סגנון טקסט",
             R.string.change_an_apps_name to
                 "rename,edit,label,custom icon,שינוי שם,עריכה,סמל מותאם",
@@ -187,7 +189,13 @@ object SettingsSearch {
                 "bug,crash,report,debug,logcat,error,feedback,באג,קריסה,דיווח,שגיאה,תקלה",
             R.string.view_the_log to
                 "bug,crash,report,debug,logcat,error,feedback,באג,קריסה,דיווח,שגיאה,תקלה",
-            R.string.undo_the_last_import to "revert,go back,חזרה אחורה",
+            R.string.scheduled_pages to
+                "schedule,time,hours,focus,work mode,automatic,לוח זמנים,שעות,מיקוד,עבודה",
+            R.string.suggest_tabs to
+                "categories,category,automatic,sort,organize,groups,קטגוריות,סידור,ארגון,אוטומטי",
+            R.string.save_a_backup_every to
+                "auto backup,automatic,schedule,weekly,גיבוי אוטומטי,שבועי,תזמון",
+            R.string.widgets to "stack,stacks,pop up,popup,ערימה,חלון קופץ",
             R.string.reset_all_settings to
                 "default,defaults,factory,start over,ברירת מחדל,התחלה מחדש",
         )

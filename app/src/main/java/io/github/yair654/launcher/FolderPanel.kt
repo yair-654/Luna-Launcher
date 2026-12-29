@@ -10,7 +10,12 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * An open folder. Each icon animates from its spot in the folder's icon to its place in the grid,
@@ -33,12 +38,23 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
             clipToPadding = false
             overScrollMode = OVER_SCROLL_NEVER
         }
-    private val plate = Plate(if (Prefs.folderFrame.value) ink and 0xFFFFFF or (0x24 shl 24) else 0)
+    private val line = if (Prefs.folderFrame.value) ink and 0xFFFFFF or (0x24 shl 24) else 0
+    private val plate = Plate { shape }
     private val box =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            isClickable = true
-        }
+        object : LinearLayout(context) {
+                override fun dispatchDraw(c: android.graphics.Canvas) {
+                    // Apps that a folder's icon cuts off at its edge are cut the same on their way.
+                    val cut = plate.shaped > 0f && Prefs.folderPreview.value == "full"
+                    c.save()
+                    if (cut) c.clipPath(plate.path(1f.dp))
+                    super.dispatchDraw(c)
+                    c.restore()
+                }
+            }
+            .apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+            }
     private val spot = RectF()
     /** The middle of the icon and its name together: what the panel is centered on. */
     private val middle: Float
@@ -90,12 +106,13 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
             object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) =
                     plate.cut.let {
+                        // Wide enough for the folder's own shape.
                         o.setRoundRect(
-                            it.left.toInt(),
-                            it.top.toInt(),
-                            it.right.toInt(),
-                            it.bottom.toInt(),
-                            plate.round,
+                            floor(it.left).toInt(),
+                            floor(it.top).toInt(),
+                            ceil(it.right).toInt(),
+                            ceil(it.bottom).toInt(),
+                            plate.round * (1 - plate.shaped * .5f),
                         )
                     }
             }
@@ -253,13 +270,24 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
     /** The animation starts exactly where the folder's icon draws its apps. */
     private val alive = icon != null && item.icon == null
 
+    /** Whether its icon has a background, which then grows into the panel. */
+    private val backed =
+        alive &&
+            item.isFolder &&
+            !item.cover &&
+            Prefs.folderShape.value != "none" &&
+            Prefs.folderPreview.value != "first"
+
+    /** The shape of what its icon shows: a background, or an app. */
+    private val shape = if (backed) Icons.folderShape() else Prefs.iconShape.value
+
     /** Also reverses a close that is still running. */
     fun open() {
         closing = false
         requestFocus()
         post {
             if (isAttachedToWindow) {
-                if (alive) icon?.alpha = 0f
+                if (alive) icon?.hollow = true
                 move.start(at, 1f)
             }
         }
@@ -267,38 +295,39 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
 
     private fun lerp(a: Float, b: Float, k: Float) = a + (b - a) * k
 
-    private fun show(t: Float) {
+    /** 0 up to [a], 1 from [b] on, and in between between them. */
+    private fun between(a: Float, b: Float, t: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+
+    /** How it looks on its way, from 0 for its icon to 1 for open. */
+    fun show(t: Float) {
         at = t
         if (box.width == 0) return
         val rest = t >= 1f
         val x = spot.left - box.left
         val y = spot.top - box.top
+        // The background of a folder that shows an app goes away behind that app.
+        val m = spot.width() * if (backed) IconView.MARGIN else .08f
         plate.cut.set(
-            lerp(x, 0f, t),
-            lerp(y, 0f, t),
-            lerp(x + spot.width(), box.width.toFloat(), t),
-            lerp(y + spot.height(), box.height.toFloat(), t),
+            lerp(x + m, 0f, t),
+            lerp(y + m, 0f, t),
+            lerp(x + spot.width() - m, box.width.toFloat(), t),
+            lerp(y + spot.height() - m, box.height.toFloat(), t),
         )
+        // Near the icon it has exactly the icon's shape, size and outline.
+        plate.shaped = if (alive) (1 - t / .6f).coerceIn(0f, 1f) else 0f
         plate.round =
             lerp(
-                spot.width() *
-                    if (alive && item.isFolder && !item.cover && Prefs.folderShape.value != "none")
-                        Icons.roundness(Icons.folderShape())
-                    else .25f,
+                spot.width() * if (alive) Icons.roundness(shape) else .25f,
                 Prefs.folderRadius.value.dp.toFloat(),
                 t,
             )
-        val first =
-            if (
-                alive &&
-                    !item.cover &&
-                    Prefs.folderShape.value != "none" &&
-                    Prefs.folderPreview.value != "first"
-            )
-                Prefs.folderBack.value
-            else back and 0xFFFFFF
-        plate.color = Accent.mix(first, back, (t * 2).coerceAtMost(1f))
-        box.elevation = if (back ushr 24 < 255) 0f else 10f.dp * t
+        val first = if (backed) Prefs.folderBack.value else back and 0xFFFFFF
+        val turn = if (backed) (t * 2).coerceAtMost(1f) else between(.1f, .5f, t)
+        plate.color = Accent.mix(first, back, turn)
+        plate.line =
+            if (backed && Prefs.folderFrame.value) Accent.mix(IconView.frame(first), line, turn)
+            else Accent.mix(line and 0xFFFFFF, line, turn)
+        box.elevation = if (back ushr 24 < 255) 0f else 10f.dp * t * turn * (1 - plate.shaped)
         box.invalidateOutline()
         plate.invalidateSelf()
         box.clipChildren = rest
@@ -306,6 +335,8 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
             val f = v.iconRect()
             v.pivotX = f.centerX()
             v.pivotY = f.centerY()
+            // The app its icon shows is over the others.
+            v.translationZ = if (n == 0 && !rest) 1f else 0f
             if (rest) {
                 v.scaleX = 1f
                 v.scaleY = 1f
@@ -329,13 +360,16 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
                     (m?.let { it.centerY() - icon!!.iconRect().top } ?: (spot.height() / 2))
             v.translationX = (mx - (scroll.left + v.left + f.centerX())) * (1 - t)
             v.translationY = (my - (scroll.top - scroll.scrollY + v.top + f.centerY())) * (1 - t)
-            v.alpha = if (m != null) 1f else t
-            v.words = ((t - .45f) / .55f).coerceIn(0f, 1f)
+            // The icon has no place for these, so they are gone well before it is there.
+            v.alpha = if (m != null) 1f else between(.45f, .9f, t)
+            v.words = between(if (backed) .45f else .65f, 1f, t)
         }
         name.alpha = ((t - .5f) * 2).coerceIn(0f, 1f)
+        // The name on the home screen comes back while the folder is still on its way there.
+        if (alive) icon?.words = 1 - between(0f, if (backed) .5f else .3f, t)
         if (!alive) {
             icon?.alpha = 1 - t
-            box.alpha = (t * 2.5f).coerceAtMost(1f)
+            box.alpha = between(.1f, .5f, t)
         }
         setBackgroundColor((0x4D * t).toInt() shl 24)
         home.recede(t)
@@ -354,8 +388,13 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
             home.removeView(this)
             home.glass.set("folder", 0f)
             home.recede(0f)
-            from?.alpha = 1f
-            home.viewOf(item)?.alpha = 1f
+            for (v in setOf(from, home.viewOf(item))) {
+                v?.alpha = 1f
+                (v as? IconView)?.let {
+                    it.hollow = false
+                    it.words = 1f
+                }
+            }
             then()
         }
         if (slow && isAttachedToWindow && box.width > 0) move.start(at, 0f) { end() }
@@ -365,29 +404,66 @@ class FolderPanel(private val home: HomeView, val item: Item, private val from: 
         }
     }
 
-    private class Plate(private val line: Int) : android.graphics.drawable.Drawable() {
+    private class Plate(private val shape: () -> String) : android.graphics.drawable.Drawable() {
         val cut = RectF()
         var round = 0f
         var color = 0
+        var line = 0
+        /** 1 for the shape a folder's icon has, 0 for round corners, or between them. */
+        var shaped = 0f
+        private val edge by lazy { Icons.edge(shape()) }
+        private val drawn = android.graphics.Path()
+
+        /** Its form now, [inset] from its edges. */
+        fun path(inset: Float = 0f): android.graphics.Path {
+            drawn.rewind()
+            val w = cut.width() / 2 - inset
+            val h = cut.height() / 2 - inset
+            if (w <= 0 || h <= 0) return drawn
+            val q = (round - inset).coerceIn(0f, minOf(w, h))
+            for (n in edge.indices step 2) {
+                val turn = Math.PI * n / edge.size * 2
+                val dx = cos(turn).toFloat()
+                val dy = sin(turn).toFloat()
+                // Where a line from the middle meets the round corners, or a side between them.
+                var k = 1 / maxOf(abs(dx), abs(dy))
+                val x = abs(dx) * w
+                val y = abs(dy) * h
+                if (x * k > w - q && y * k > h - q) {
+                    val dot = x * (w - q) + y * (h - q)
+                    val size = x * x + y * y
+                    val rest = (w - q) * (w - q) + (h - q) * (h - q) - q * q
+                    k = (dot + sqrt((dot * dot - size * rest).coerceAtLeast(0f))) / size
+                }
+                val px = cut.centerX() + w * (dx * k + (edge[n] - dx * k) * shaped)
+                val py = cut.centerY() + h * (dy * k + (edge[n + 1] - dy * k) * shaped)
+                if (n == 0) drawn.moveTo(px, py) else drawn.lineTo(px, py)
+            }
+            drawn.close()
+            return drawn
+        }
+
         private val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
 
         override fun draw(c: android.graphics.Canvas) {
             pen.color = color
-            c.drawRoundRect(cut, round, round, pen)
-            if (line != 0) {
+            if (shaped > 0f) c.drawPath(path(), pen) else c.drawRoundRect(cut, round, round, pen)
+            if (line ushr 24 != 0) {
                 val h = .5f.dp
                 pen.color = line
                 pen.style = android.graphics.Paint.Style.STROKE
                 pen.strokeWidth = 1f.dp
-                c.drawRoundRect(
-                    cut.left + h,
-                    cut.top + h,
-                    cut.right - h,
-                    cut.bottom - h,
-                    round - h,
-                    round - h,
-                    pen,
-                )
+                if (shaped > 0f) c.drawPath(path(h), pen)
+                else
+                    c.drawRoundRect(
+                        cut.left + h,
+                        cut.top + h,
+                        cut.right - h,
+                        cut.bottom - h,
+                        round - h,
+                        round - h,
+                        pen,
+                    )
                 pen.style = android.graphics.Paint.Style.FILL
             }
         }

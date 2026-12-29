@@ -62,6 +62,9 @@ object Words {
     /** For the parts that are laid out for reading. The home screen itself is never mirrored. */
     val direction
         get() = res.configuration.layoutDirection
+
+    val locale: Locale
+        get() = res.configuration.locales[0]
 }
 
 fun words(id: Int, vararg with: Any): String =

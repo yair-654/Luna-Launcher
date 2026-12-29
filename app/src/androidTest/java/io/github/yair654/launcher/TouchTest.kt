@@ -667,10 +667,10 @@ class TouchTest {
             tops.groupBy { it.first }.toSortedMap().values.map { it.size },
         )
         assertTrue(tops.all { it.second })
-        assertEquals(0f, get { h.viewOf(f)!!.alpha })
+        assertTrue(get { (h.viewOf(f) as IconView).hollow })
         onMain { h.closeTop() }
         until("closed") { h.folder == null }
-        until("its icon is back") { h.viewOf(f)!!.alpha == 1f }
+        until("its icon is back") { !(h.viewOf(f) as IconView).hollow }
         until("full size") { h.desk.scaleX == 1f }
     }
 
@@ -1098,9 +1098,9 @@ class TouchTest {
         until("it opens") { Apps.openCount(Apps.all[0].key) == 1 }
     }
 
-    /** A name for one place, or for the app everywhere, and the way back to its own. */
+    /** A new name counts everywhere: here, in the drawer and in search. */
     @Test
-    fun namesHereAndEverywhere() {
+    fun aNewNameCountsEverywhere() {
         val i = app(0)
         put(i)
         val x = Apps.all[0]
@@ -1123,19 +1123,20 @@ class TouchTest {
             rest(900)
         }
         edit("Mine", null)
-        assertEquals("Mine", i.title)
-        assertEquals(real, get { x.label })
-        edit(null, "Use this name everywhere")
         assertNull(i.title)
         assertEquals("Mine", get { x.label })
         assertEquals("Mine", get { (h.viewOf(i) as IconView).label })
-        edit("Here", null)
-        assertEquals("Here", get { x.label })
-        edit(null, "Use this name everywhere")
+        assertEquals("search finds it", x.key, get { Search.apps("Mine").first().key })
+        // One that an import gave to this place alone stays until it is changed.
+        onMain { i.title = "Here" }
+        edit(null, null)
         assertEquals("Here", i.title)
-        assertEquals(real, get { x.label })
-        edit(null, "Use the original name")
+        assertEquals("Mine", get { x.label })
+        edit("There", null)
         assertNull(i.title)
+        assertEquals("There", get { x.label })
+        edit(null, "Use the original name")
+        assertEquals(real, get { x.label })
         assertEquals(real, get { (h.viewOf(i) as IconView).label })
     }
 
@@ -1619,7 +1620,8 @@ class TouchTest {
                     all(top)
                         .filterIsInstance<android.widget.LinearLayout>()
                         .filter {
-                            it.orientation == android.widget.LinearLayout.VERTICAL &&
+                            it.isShown &&
+                                it.orientation == android.widget.LinearLayout.VERTICAL &&
                                 it.childCount > 1 &&
                                 (0 until it.childCount).all { n ->
                                     it.getChildAt(n) is android.widget.TextView
@@ -1717,5 +1719,393 @@ class TouchTest {
         until("all of it is chosen") { e.isFocused && e.selectionStart == 0 && e.selectionEnd == 3 }
         press(x)
         until("empty") { e.text.isEmpty() && x.visibility == View.GONE }
+    }
+
+    // Several at once, stacks, pop-ups and pages that come and go
+
+    private fun held(p: Pair<Float, Float>) =
+        swipe(p.first, p.second, p.first, p.second, ms = 40, hold = 900, steps = 1)
+
+    @Test
+    fun severalAreMovedTogether() {
+        Prefs.pages.value = 2
+        val l = (0..2).map { n -> app(n).apply { x = n * 2 } }
+        put(*l.toTypedArray())
+        onMain { h.choose(l[0]) }
+        rest()
+        mid(l[1]).let { tap(it.first, it.second) }
+        mid(l[2]).let { tap(it.first, it.second) }
+        until("three are chosen") { h.several?.chosen?.size == 3 }
+        val (x, y) = mid(l[0])
+        val c = get { h.page(0).cellH }
+        swipe(x, y, x, y + c * 4, ms = 700, hold = 900)
+        until("dropped") { !h.drag.active && h.several == null }
+        assertEquals("all went down", listOf(4, 4, 4), l.map { it.y })
+        assertEquals("in the form they had", listOf(0, 2, 4), l.map { it.x })
+        assertTrue("and show again", get { l.all { h.viewOf(it)!!.visibility == View.VISIBLE } })
+    }
+
+    @Test
+    fun severalBecomeAFolderOrGoAndComeBack() {
+        val l = (0..3).map { n -> app(n).apply { x = n * 2 } }
+        put(*l.toTypedArray())
+        onMain {
+            Several.makeFolder(l.take(2))
+            h.sync()
+        }
+        assertEquals(2, Store.items.count { it.container == Item.DESK && it.kind == Kind.APP })
+        assertEquals(l[0].container, l[1].container)
+        onMain { h.remove(listOf(l[2], l[3])) }
+        rest()
+        assertEquals("a folder with its two", 3, Store.items.size)
+        val undo = get {
+            all(h).last { it is android.widget.TextView && it.text == words(R.string.undo) }
+        }
+        onMain { undo.performClick() }
+        rest()
+        assertEquals(5, Store.items.size)
+        assertEquals(listOf(4, 6), listOf(l[2].x, l[3].x))
+    }
+
+    private fun widget(x: Int, y: Int) =
+        Item(kind = Kind.WIDGET, x = x, y = y, w = 4, h = 4, target = "a.b/a.b.W$x")
+
+    private fun center(i: Item): Pair<Float, Float> = get {
+        val v = h.viewOf(i)!!
+        val at = IntArray(2)
+        v.getLocationInWindow(at)
+        at[0] + v.width / 2f to at[1] + v.height / 2f
+    }
+
+    @Test
+    fun widgetOnAWidgetMakesAStackThatSwipes() {
+        Prefs.pages.value = 2
+        val a = widget(0, 0)
+        val b = widget(4, 4)
+        put(a, b)
+        val from = center(b)
+        val to = center(a)
+        swipe(from.first, from.second, to.first, to.second, ms = 900, hold = 900, steps = 20)
+        until("a stack") { Store.items.any { it.kind == Kind.STACK } }
+        val s = Store.items.first { it.kind == Kind.STACK }
+        assertEquals(listOf(a, b), Store.inside(s))
+        onMain { h.endResize() }
+        rest()
+        val v = get { h.viewOf(s) as StackView }
+        assertSame("the one that came shows", b, get { v.shown })
+        val (x, y) = center(s)
+        swipe(x - 60, y, x + 160, y)
+        until("the first") { v.shown === a && !v.pager.moving }
+        assertEquals("the page stayed", 0f, h.desk.pos)
+        swipe(x + 60, y, x - 160, y)
+        until("the second again") { v.shown === b && !v.pager.moving }
+        until("the dots go") { v.seen == 0f }
+        swipe(x + 60, y, x - 260, y)
+        assertTrue("and come back where it ends", get { v.seen } > 0f)
+        until("at its end the page moves") { h.desk.pos == 1f }
+    }
+
+    private fun stackOf(vararg l: Item): Item {
+        put(*l)
+        onMain {
+            l.drop(1).fold(l[0]) { on, i -> Stacks.put(i, on) }
+            h.sync()
+        }
+        rest()
+        return Store.items.first { it.kind == Kind.STACK }
+    }
+
+    @Test
+    fun aStackTurnsWhileItsFrameIsOpen() {
+        val a = widget(2, 2)
+        val b = widget(2, 2)
+        val s = stackOf(a, b)
+        val v = get { h.viewOf(s) as StackView }
+        assertSame(b, get { v.shown })
+        onMain { h.resize(s) }
+        rest()
+        val (x, y) = center(s)
+        swipe(x - 60, y, x + 160, y)
+        until("the first") { v.shown === a && !v.pager.moving }
+        assertEquals("it didn't move", 2 to 2, s.x to s.y)
+        assertFalse(h.drag.active)
+        swipe(x, y, x, y + get { h.page(0).cellH } * 3, ms = 900, hold = 900, steps = 20)
+        until("held first, it is carried") { !h.drag.active && s.y > 2 }
+        onMain { h.endResize() }
+    }
+
+    @Test
+    fun widgetsInAStackChangePlaces() {
+        val a = widget(0, 0)
+        val b = widget(0, 0)
+        val d = widget(0, 0)
+        val s = stackOf(a, b, d)
+        val v = get { h.viewOf(s) as StackView }
+        onMain {
+            Stacks.shift(d, s, -1)
+            v.sync()
+        }
+        assertEquals(listOf(a, d, b), Store.inside(s))
+        assertSame("it still shows", d, get { v.shown })
+        onMain { Stacks.shift(a, s, -1) }
+        assertEquals("the first has nowhere to go", listOf(a, d, b), Store.inside(s))
+        onMain { h.resize(s) }
+        rest()
+        fun names() = all(h).filterIsInstance<android.widget.TextView>().map { it.text.toString() }
+        val tools = get { names() }
+        assertTrue(tools.containsAll(listOf("Move earlier", "Move later", "Unstack")))
+        assertFalse("nothing lies over it", "Bring forward" in tools)
+        onMain { v.pager.goTo(2) }
+        until("no later one") { "Move later" !in names() }
+        onMain { h.endResize() }
+    }
+
+    @Test
+    fun widgetsOverlapOrStack() {
+        onMain { Prefs.overlap.value = true }
+        val a = widget(0, 0)
+        val b = widget(4, 8)
+        put(a, b)
+        val from = center(b)
+        val to = center(a)
+        val high = get { h.page(0).cellH } * a.h
+        // Two thirds of the way over it.
+        swipe(from.first, from.second, to.first, to.second + high * .33f, 900, 900, 20)
+        until("a stack") { Store.items.any { it.kind == Kind.STACK } }
+        onMain { h.endResize() }
+    }
+
+    @Test
+    fun toolsAreNeverCut() {
+        for (n in listOf(3, 8, 10)) {
+            val ui = Ui(a)
+            val l = get { List(n) { ui.tool(R.drawable.s_add, "Bring forward") {} } }
+            val room = 340.dp
+            get {
+                val v = ui.tools(l, room)
+                assertTrue("$n", v.minimumWidth <= room)
+                v.measure(
+                    View.MeasureSpec.makeMeasureSpec(v.minimumWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.UNSPECIFIED,
+                )
+                v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+                all(v).filterIsInstance<android.widget.TextView>().forEach { t ->
+                    val k = t.layout
+                    assertEquals("whole words", "Bring ", t.text.substring(0, k.getLineEnd(0)))
+                    assertEquals(0, k.getEllipsisCount(k.lineCount - 1))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun panelsArePulledDown() {
+        val d = get { Ui(a).choose("Which?", listOf("One", "Two")) {} }
+        rest(900)
+        val root = (d.window!!.decorView as android.view.ViewGroup)
+        val pull = get { all(root).filterIsInstance<Pull>().first() }
+        fun drag(by: Float, ms: Long) {
+            val t0 = SystemClock.uptimeMillis()
+            val y = pull.height - 200f
+            for (n in 0..10) {
+                val e =
+                    MotionEvent.obtain(
+                        t0,
+                        t0 + ms * n / 10,
+                        if (n == 0) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_MOVE,
+                        300f,
+                        y + by * n / 10,
+                        0,
+                    )
+                onMain { root.dispatchTouchEvent(e) }
+            }
+            val e = MotionEvent.obtain(t0, t0 + ms + 200, MotionEvent.ACTION_UP, 300f, y + by, 0)
+            onMain { root.dispatchTouchEvent(e) }
+        }
+        drag(60f, 2000)
+        rest(600)
+        assertTrue("a little isn't enough", d.isShowing)
+        drag(600f, 300)
+        until("closed") { !d.isShowing }
+    }
+
+    /** On the last frame a closing folder looks as its icon does right after. */
+    @Test
+    fun aFolderEndsAsItsIcon() {
+        val f = folder(2, 2, 0, 1, 2)
+        for (shape in listOf("circle", "squircle", "teardrop", "square")) for (preview in
+            listOf("grid", "full")) {
+            onMain {
+                Prefs.folderShape.value = shape
+                Prefs.folderPreview.value = preview
+                h.sync()
+            }
+            rest(700)
+            fun picture() = get {
+                val b =
+                    android.graphics.Bitmap.createBitmap(
+                        h.width,
+                        h.height,
+                        android.graphics.Bitmap.Config.ARGB_8888,
+                    )
+                h.draw(android.graphics.Canvas(b))
+                val v = h.viewOf(f) as IconView
+                val at = IntArray(2)
+                v.getLocationInWindow(at)
+                val r = v.iconRect()
+                android.graphics.Bitmap.createBitmap(
+                    b,
+                    at[0] + r.left.toInt(),
+                    at[1] + r.top.toInt(),
+                    r.width().toInt(),
+                    r.height().toInt(),
+                )
+            }
+            onMain { h.openFolder(f, h.viewOf(f)) }
+            until("open") { (h.viewOf(f) as IconView).let { it.hollow && it.words == 0f } }
+            rest(1500)
+            onMain { h.folder!!.show(0f) }
+            val before = picture()
+            onMain { h.closeFolder(false) }
+            rest(500)
+            val after = picture()
+            var off = 0
+            for (x in 0 until after.width) for (y in 0 until after.height) {
+                val p = before.getPixel(x, y)
+                val q = after.getPixel(x, y)
+                if (kotlin.math.abs((p ushr 24) - (q ushr 24)) > 60) off++
+            }
+            val share = off * 100f / (after.width * after.height)
+            assertTrue("$shape $preview: $share% differs", share < 1.5f)
+        }
+        onMain {
+            Prefs.folderShape.reset()
+            Prefs.folderPreview.reset()
+        }
+    }
+
+    /** Nothing passes over the app that a cover folder shows, or stays around it. */
+    @Test
+    fun aCoverFolderLeavesNoTrail() {
+        val f = cover()
+        onMain { h.openFolder(f, h.viewOf(f)) }
+        until("open") { (h.viewOf(f) as IconView).let { it.hollow && it.words == 0f } }
+        rest(1500)
+        onMain {
+            h.folder!!.show(.4f)
+            val l = icons(h.folder!!)
+            assertEquals(1f, l[0].alpha)
+            assertTrue("over the others", l.drop(1).all { it.translationZ < l[0].translationZ })
+            assertTrue("already gone", l.drop(1).all { it.alpha == 0f })
+        }
+        onMain { h.closeFolder(false) }
+        rest()
+    }
+
+    @Test
+    fun widgetNextToAWidgetOnlyMakesRoom() {
+        val a = widget(0, 0)
+        val b = widget(4, 4)
+        put(a, b)
+        val from = center(b)
+        swipe(
+            from.first,
+            from.second,
+            from.first,
+            from.second - get { h.page(0).cellH } * 4,
+            ms = 900,
+            hold = 900,
+            steps = 20,
+        )
+        until("dropped") { !h.drag.active }
+        assertTrue(Store.items.none { it.kind == Kind.STACK })
+        assertEquals(4 to 0, b.x to b.y)
+    }
+
+    @Test
+    fun popupOpensOverTheHomeScreen() {
+        val p = widget(0, 0).apply { container = Item.POPUP }
+        val i = app(0).apply { y = 6 }
+        put(p, i)
+        onMain {
+            i.swipeUp = "widget:${p.id}"
+            p.widgetId = -5
+        }
+        val (x, y) = mid(i)
+        swipe(x, y, x, y - 300)
+        until("open") { h.popup != null }
+        rest()
+        assertEquals("not the drawer", 0f, h.drawer.open)
+        tap(w - 8, t * .8f)
+        until("a tap beside it closes it") { h.popup == null }
+        onMain { p.widgetId = 0 }
+    }
+
+    /** Hours that begin an hour from now and last a minute. */
+    private fun notNow(): PagesByTime.Rule {
+        val t = java.util.Calendar.getInstance()
+        val at =
+            (t.get(java.util.Calendar.HOUR_OF_DAY) * 60 + t.get(java.util.Calendar.MINUTE) + 60) %
+                (24 * 60 - 1)
+        return PagesByTime.Rule(at, at + 1)
+    }
+
+    @Test
+    fun hiddenPagesAreSkipped() {
+        onMain {
+            Prefs.pages.value = 3
+            PagesByTime.set(1, notNow())
+            h.sync()
+        }
+        rest()
+        until("two show") { h.desk.seen == 2 }
+        swipe(w * .8f, t * .5f, w * .2f, t * .5f)
+        until("the third comes after the first") { h.desk.current == 2 && !h.desk.moving }
+        assertEquals(1f, h.desk.pos)
+        onMain { h.manage(true) }
+        until("all are there to edit") { h.desk.seen == 3 }
+        assertEquals(2, h.desk.current)
+        onMain { h.manage(false) }
+        until("and two again") { h.desk.seen == 2 }
+        onMain { Prefs.pageRules.reset() }
+    }
+
+    @Test
+    fun heldFolderNameIsSelected() {
+        val f = folder(2, 2, 0, 1)
+        onMain {
+            f.title = "Two words"
+            h.sync()
+            h.openFolder(f, h.viewOf(f))
+        }
+        rest(1500)
+        val name = get {
+            all(h.folder!!).first { it is android.widget.EditText } as android.widget.EditText
+        }
+        val (x, y) = get { at(name) }
+        held(x + name.width / 2f - 30 to y + name.height * .4f)
+        until("a word is selected") { name.hasSelection() }
+        assertTrue(get { h.folder != null })
+        onMain { h.closeFolder(false) }
+    }
+
+    @Test
+    fun folderNameComesBackBeforeItIsShut() {
+        val f = folder(2, 2, 0, 1)
+        onMain {
+            f.title = "Name"
+            h.sync()
+        }
+        val v = get { h.viewOf(f) as IconView }
+        onMain { h.openFolder(f, v) }
+        until("the name is in the open folder") { v.words == 0f && v.hollow }
+        val seen = ArrayList<Float>()
+        onMain { h.closeFolder() }
+        until("shut") {
+            seen += v.words
+            !v.hollow
+        }
+        assertEquals(1f, get { v.words })
+        assertEquals("never back", seen.sorted(), seen)
     }
 }

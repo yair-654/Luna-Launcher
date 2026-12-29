@@ -78,6 +78,10 @@ class SettingsActivity : Activity() {
         Apps.listen(appsChanged)
         actionBar?.hide()
         Ui.edgeToEdge(window)
+        // For the previews, which are cut out of the page to see the wallpaper behind it.
+        window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         page = b?.getString("page") ?: asked(intent)
         // Opened straight on a page from the home screen: Back goes back there.
         top = b?.getBoolean("top") ?: (page != null)
@@ -643,6 +647,12 @@ class SettingsActivity : Activity() {
                         Prefs.wallpaperScroll,
                         words(R.string.needs_a_wallpaper_wider),
                     )
+                    addView(
+                        ui.row(words(R.string.scheduled_pages), words(R.string.show_a_page_only)) {
+                            if (Prefs.pages.value < 2) toast(words(R.string.add_another_page_to))
+                            else PagesByTime.show(ui) {}
+                        }
+                    )
                     h(words(R.string.search_bar))
                     pick(
                         words(R.string.show_a_search_bar),
@@ -720,6 +730,7 @@ class SettingsActivity : Activity() {
                         words(R.string.then_hold_a_widget),
                     )
                     say(words(R.string.to_change_a_widgets))
+                    say(words(R.string.put_one_widget_on))
                 }
             "drawer" ->
                 with(c) {
@@ -761,6 +772,14 @@ class SettingsActivity : Activity() {
                         words(R.string.endless_tabs),
                         Prefs.drawerInfinite,
                         words(R.string.swiping_past_the_last_tab),
+                    )
+                    addView(
+                        ui.row(words(R.string.suggest_tabs), words(R.string.sorts_your_apps_by)) {
+                            TabIdeas.show(ui, ::toast) {
+                                toast(words(R.string.done))
+                                build()
+                            }
+                        }
                     )
                     say(words(R.string.to_make_a_tab))
                     h(words(R.string.background))
@@ -991,6 +1010,28 @@ class SettingsActivity : Activity() {
                         Prefs.iconReshape,
                         words(R.string.puts_icons_without_a),
                     )
+                    addView(
+                        ui.toggle(
+                            words(R.string.one_color_icons),
+                            words(
+                                if (Build.VERSION.SDK_INT >= 31 && Prefs.accent.value == "phone")
+                                    R.string.simple_icons_in_a
+                                else R.string.simple_icons_in_your
+                            ),
+                            { Prefs.themed.value },
+                            {
+                                Prefs.themed.value = it
+                                Icons.recolor()
+                                build()
+                            },
+                        )
+                    )
+                    if (Prefs.themed.value && Build.VERSION.SDK_INT >= 33)
+                        pick(
+                            words(R.string.apps_without_a_one),
+                            Prefs.themedRest,
+                            words(R.string.not_every_app_comes),
+                        )
                     h(words(R.string.names))
                     pick(words(R.string.font_of_app_names), Prefs.font)
                     val changed =
@@ -1162,38 +1203,7 @@ class SettingsActivity : Activity() {
                         Prefs.phoneBackup,
                         words(R.string.when_the_phone_backs),
                     )
-                    Backup.kept(this@SettingsActivity)?.let { t ->
-                        addView(
-                            ui.row(
-                                words(R.string.undo_the_last_import),
-                                words(
-                                    R.string.back_to_how_it_was,
-                                    android.text.format.DateUtils.formatDateTime(
-                                        this@SettingsActivity,
-                                        t,
-                                        android.text.format.DateUtils.FORMAT_SHOW_DATE or
-                                            android.text.format.DateUtils.FORMAT_SHOW_TIME,
-                                    ),
-                                ),
-                            ) {
-                                ui.ask(
-                                    words(R.string.go_back),
-                                    words(R.string.your_home_screen_and),
-                                    words(R.string.go_back_2),
-                                ) {
-                                    try {
-                                        Backup.goBack(this@SettingsActivity)
-                                        changed()
-                                        toast(words(R.string.done))
-                                    } catch (e: Exception) {
-                                        Log.error("undoing an import", e)
-
-                                        toast(words(R.string.the_saved_copy_cant))
-                                    }
-                                }
-                            }
-                        )
-                    }
+                    automatic()
                     h(words(R.string.reset))
                     addView(
                         ui.row(
@@ -1211,6 +1221,7 @@ class SettingsActivity : Activity() {
                                         "app_edits",
                                         "drawer_tabs",
                                         "pages",
+                                        "page_rules",
                                         "first_run",
                                         "open_counts",
                                         "last_opens",
@@ -1220,6 +1231,10 @@ class SettingsActivity : Activity() {
                                         "dock_cols",
                                         "dock_pages",
                                         "widget_overlap",
+                                        "auto_backup_folder",
+                                        "auto_backup_last",
+                                        "auto_backup_failed",
+                                        "auto_backup_hidden",
                                     )
                                 Prefs.all.values.filter { it.key !in keep }.forEach { it.reset() }
                                 Icons.clear()
@@ -1231,12 +1246,92 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun changed() {
-        Icons.clear()
-        Apps.dropCaches()
-        Apps.changed()
-        if (spoken != Prefs.language.value) recreate() else build()
+    private fun LinearLayout.automatic() {
+        h(words(R.string.automatic_backups))
+        val c = this@SettingsActivity
+        val name = if (AutoBackup.on) AutoBackup.folderName(c) else null
+        addView(
+            ui.toggle(
+                words(R.string.save_a_backup_every),
+                words(R.string.into_a_folder_you),
+                { AutoBackup.on },
+                { on ->
+                    if (on) pickFolder()
+                    else {
+                        letGoOf(Prefs.autoFolder.value)
+                        Prefs.autoFolder.reset()
+                        Prefs.autoLast.reset()
+                        Prefs.autoFailed.reset()
+                    }
+                    build()
+                },
+            )
+        )
+        if (!AutoBackup.on) return
+        val last = Prefs.autoLast.value.toLongOrNull()
+        addView(
+            ui.row(
+                words(R.string.backup_folder),
+                if (name == null || Prefs.autoFailed.value) words(R.string.the_last_one_couldnt)
+                else if (last == null) words(R.string.into_folder, name)
+                else
+                    words(
+                        R.string.into_folder_last,
+                        name,
+                        android.text.format.DateUtils.formatDateTime(
+                            c,
+                            last,
+                            android.text.format.DateUtils.FORMAT_SHOW_DATE,
+                        ),
+                    ),
+            ) {
+                pickFolder()
+            }
+        )
+        if (hiddenLocked())
+            addView(
+                ui.toggle(
+                    words(R.string.include_hidden_apps),
+                    words(R.string.off_the_backups_leave),
+                    { Prefs.autoHidden.value },
+                    { on ->
+                        if (!on) Prefs.autoHidden.value = false
+                        else {
+                            // It goes on only after both the warning and the lock.
+                            build()
+                            ui.ask(
+                                words(R.string.put_hidden_apps_in),
+                                words(R.string.anyone_who_opens_a),
+                                words(R.string.include_them),
+                            ) {
+                                Auth.forget()
+                                Auth.run(c) {
+                                    Prefs.autoHidden.value = true
+                                    build()
+                                }
+                            }
+                        }
+                    },
+                )
+            )
     }
+
+    @Suppress("DEPRECATION")
+    private fun pickFolder() =
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), FOLDER)
+        } catch (_: Exception) {}
+
+    /** Gives back the right to a folder that isn't used any more. */
+    private fun letGoOf(folder: String) =
+        contentResolver.persistedUriPermissions
+            .filter { it.uri.toString() == folder }
+            .forEach {
+                contentResolver.releasePersistableUriPermission(
+                    it.uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
 
     /** One tap to choose which gesture shows the hidden apps; the one before gives it up. */
     private fun gestureForHidden() {
@@ -1537,22 +1632,22 @@ class SettingsActivity : Activity() {
                     toast(words(R.string.the_log_couldnt_be))
                 }
             LOAD ->
-                ui.ask(
-                    words(R.string.restore_this_backup),
-                    words(R.string.it_takes_the_place),
-                    words(R.string.restore),
-                ) {
-                    try {
-                        Backup.keep(this)
-                        Backup.read(contentResolver.openInputStream(u)!!)
-                        changed()
-                        toast(words(R.string.restored))
-                    } catch (e: Exception) {
-                        Log.error("restoring a backup", e)
-
-                        toast(words(R.string.that_isnt_a_backup))
-                    }
+                FirstRun(this).restore(u) {
+                    if (spoken != Prefs.language.value) recreate() else build()
                 }
+            FOLDER -> {
+                contentResolver.takePersistableUriPermission(
+                    u,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+                val was = Prefs.autoFolder.value
+                Prefs.autoFolder.value = u.toString()
+                if (was != u.toString()) letGoOf(was)
+                AutoBackup.save(this) { ok ->
+                    toast(words(if (ok) R.string.backup_saved else R.string.the_backup_couldnt_be))
+                    if (page == "backup") build()
+                }
+            }
             FirstRun.IMPORT -> FirstRun(this).import(u)
             Files.REQUEST -> files.result(u)
         }
@@ -1562,5 +1657,6 @@ class SettingsActivity : Activity() {
         const val SAVE = 50
         const val LOAD = 51
         const val SAVE_LOG = 52
+        const val FOLDER = 53
     }
 }

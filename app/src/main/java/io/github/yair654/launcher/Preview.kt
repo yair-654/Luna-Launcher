@@ -2,6 +2,7 @@ package io.github.yair654.launcher
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -20,12 +21,18 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * The live preview at the top of a settings page, built from the real pages and icons. [show] gets
- * the setting that changed and plays its animation if it has one.
+ * The live preview at the top of a settings page: the user's own home screen and wallpaper, built
+ * from the real pages and icons. Sample apps stand in for what isn't there. [show] gets the setting
+ * that changed and plays its animation if it has one.
  */
 @SuppressLint("ViewConstructor")
-class Preview(private val act: Activity, private val ui: Ui, private val of: String) :
-    ViewGroup(act) {
+class Preview(
+    private val act: Activity,
+    private val ui: Ui,
+    private val of: String,
+    /** Whether the window it is in can be looked through to the wallpaper. */
+    private val see: Boolean = true,
+) : ViewGroup(act) {
     /** A small phone and a close-up are two panels; the others are one. */
     private val two = of in setOf("home", "drawer", "icons", "look")
     private val metrics = resources.displayMetrics
@@ -45,6 +52,8 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
     private val widgets = if (of == "widgets") Page(act, 0, 0) else null
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG)
     private var key = ""
+    /** The user's widgets as still pictures; they are the same all the time this is in view. */
+    private val stills = HashMap<Long, Bitmap?>()
 
     init {
         setWillNotDraw(false)
@@ -69,12 +78,27 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
         if (widgets?.childCount == 0)
             widgets.apply {
                 lines = true
-                addView(Sample(0))
-                addView(Sample(1))
+                val own =
+                    Store.items
+                        .filter { it.kind == Kind.WIDGET && it.container == Item.DESK }
+                        .filter { still(it) != null }
+                        .sortedByDescending { it.w * it.h }
+                addView(own.getOrNull(0)?.let { Still(it, true) } ?: Sample(0))
+                addView(own.getOrNull(1)?.let { Still(it, true) } ?: Sample(1))
                 addView(icon(2))
                 addView(icon(3))
             }
-        if (k in setOf("icon_pack", "icon_shape", "icon_reshape")) Icons.clear()
+        if (
+            k in
+                setOf(
+                    "icon_pack",
+                    "icon_shape",
+                    "icon_reshape",
+                    "icon_one_color",
+                    "icon_one_color_rest",
+                )
+        )
+            Icons.clear()
         stage?.show()
         list?.show()
         near.show()
@@ -124,6 +148,42 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
     }
 
     private fun app(n: Int): AppInfo = apps[n % apps.size]
+
+    /** Null when the home screen isn't there to take it from, or the widget can't be drawn. */
+    private fun still(i: Item): Bitmap? =
+        stills.getOrPut(i.id) {
+            val v = HomeActivity.now?.home?.viewOf(i)?.takeIf { it.width > 0 && it.height > 0 }
+            v?.let {
+                try {
+                    Bitmap.createBitmap(it.width / 2, it.height / 2, Bitmap.Config.ARGB_8888)
+                        .also { b ->
+                            val c = Canvas(b)
+                            c.scale(.5f, .5f)
+                            it.draw(c)
+                        }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+
+    /** The apps and folders of the main page, as they are read. */
+    private val ownIcons
+        get() =
+            Store.on(Item.DESK, Prefs.defaultPage.value)
+                .filter { !it.isWidget }
+                .sortedWith(compareBy({ it.y }, { it.x }))
+
+    /** One that may be shown open: what is in a locked one stays there. */
+    private val ownFolder
+        get() =
+            Store.items.firstOrNull {
+                it.isFolder &&
+                    it.container != Item.DRAWER &&
+                    !it.locked &&
+                    !it.cover &&
+                    Store.inside(it).size > 1
+            }
 
     private fun icon(n: Int) =
         IconView(act).apply {
@@ -201,9 +261,17 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
         if (!two) wall(c, width.toFloat(), height.toFloat(), 0f)
     }
 
-    /** A dark sky, or a light one for settings about bright wallpapers. */
+    /**
+     * The wallpaper, seen through the window: Android shows it there, and gives it to no app. For
+     * settings about bright wallpapers it is a bright sky, and a dark one where there is no window
+     * to look through.
+     */
     private fun wall(c: Canvas, w: Float, h: Float, shift: Float) {
         val day = key in setOf("desk_label_shadow", "top_shade")
+        if (!day && c.isHardwareAccelerated && see) {
+            c.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR)
+            return
+        }
         pen.color = Color.BLACK
         pen.shader =
             LinearGradient(
@@ -248,6 +316,8 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                 else -> null
             }
         if (p != null) {
+            val a = if (p === stage?.desk) stage.main else 0
+            val b = if (a + 1 < p.count) a + 1 else maxOf(0, a - 1)
             removeCallbacks(back)
             back =
                 if (k.endsWith("infinite")) {
@@ -263,19 +333,19 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                                 step = { p.drag(-p.width * .5f * it) },
                                 end = {
                                     p.release(0f)
-                                    back = Runnable { p.go(0) }
+                                    back = Runnable { p.go(a) }
                                     postDelayed(back, 600)
                                 },
                             )
                         }
                     }
                 } else {
-                    if (p.pos != 0f) p.jump(0)
+                    if (p.pos != a.toFloat()) p.jump(a)
                     Runnable {
-                        if (p.current == 0) {
-                            p.go(1)
+                        if (p.current == a) {
+                            p.go(b)
                             postDelayed(back, (700 * 100L / Prefs.speed.value).coerceAtLeast(500))
-                        } else p.go(0)
+                        } else p.go(a)
                     }
                 }
             postDelayed(back, if (k.endsWith("infinite")) 350 else 60)
@@ -295,6 +365,10 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
     private inner class Stage : ViewGroup(act) {
         val desk = Pager(act)
         val dock = Pager(act)
+        /** Where the main page is among the ones here. */
+        var main = 0
+            private set
+
         private val dots = Indicator(act, desk)
         private val bar = 32.dp
         private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -323,17 +397,7 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
         fun show() {
             val c = Prefs.deskCols.value
             val r = Prefs.deskRows.value
-            val half = Prefs.halfCells.value && c > 2
-            fill(desk, 2) { page ->
-                // Half steps show as one row that stands between the others.
-                val l = ArrayList<Box>()
-                for (y in 0 until r) for (x in 0 until c) if (page == 0 || y >= r - 2) {
-                    val moved = half && page == 0 && y == r / 2
-                    if (!moved) l += Box(0, x * 2, y * 2, 2, 2)
-                    else if (x < c - 1) l += Box(0, x * 2 + 1, y * 2, 2, 2)
-                }
-                l
-            }
+            fillDesk(c, r)
             dockH =
                 if (!Prefs.dock.value) 0
                 else
@@ -344,9 +408,20 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                     } + Prefs.dockPadV.value.dp * 2 + Prefs.dockBottom.value.dp
             foot = 16.dp + if (Prefs.homeSearch.value == "below") 60.dp else 0
             val over = if (Prefs.homeSearch.value == "above") 60.dp else 0
-            fill(dock, Prefs.dockPages.value) {
-                (0 until Prefs.dockCols.value).map { Box(0, it * 2, 0, 2, 2) }
-            }
+            val many = Prefs.dockCols.value
+            val row = (0 until many).map { sample(Box(0, it * 2, 0, 2, 2)) }
+            fill(
+                dock,
+                if (Store.items.none { it.container == Item.DOCK })
+                    (0 until Prefs.dockPages.value).map { row }
+                else
+                    (0 until Prefs.dockPages.value).map { p ->
+                        // A page of the dock that was just added has nothing on it yet.
+                        placed(Store.on(Item.DOCK, p), many, 1).ifEmpty {
+                            if (key == "dock_pages" || key == "dock_infinite") row else emptyList()
+                        }
+                    },
+            )
             desk.effect = Prefs.deskEffect.value
             desk.loop = Prefs.deskInfinite.value
             dock.loop = Prefs.dockInfinite.value
@@ -367,7 +442,7 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                         over +
                         (if (Prefs.indicator.value == "none") 0 else 18.dp) +
                         Prefs.padBottom.value.dp
-                for (v in p.views()) (v as IconView).bind(app(n++), look)
+                dress(p, look) { app(n++) }
                 p.requestLayout()
             }
             n = apps.size / 2
@@ -379,12 +454,15 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                 p.padR = p.padL
                 p.padT = Prefs.dockPadV.value.dp
                 p.padB = foot + Prefs.dockBottom.value.dp + Prefs.dockPadV.value.dp
-                for (v in p.views()) (v as IconView).bind(app(n++), low)
+                dress(p, low) { app(n++) }
                 p.requestLayout()
             }
             desk.onMove = {
                 dots.invalidate()
-                if (Prefs.wallpaperScroll.value) invalidate()
+                if (Prefs.wallpaperScroll.value) {
+                    moveWallpaper(it)
+                    invalidate()
+                }
             }
             if (key != "glass" && key != "glass_strength" && key != "speed") {
                 slide.stop()
@@ -398,25 +476,101 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
 
         private fun pages(p: Pager) = (0 until p.count).map { p.getChildAt(it) as Page }
 
-        private fun fill(p: Pager, n: Int, boxes: (Int) -> List<Box>) {
-            while (p.count > n) p.removeViewAt(p.count - 1)
-            while (p.count < n) p.addView(Page(act, 0, p.count))
-            for ((i, page) in pages(p).withIndex()) {
-                val b = boxes(i)
-                while (page.childCount > b.size) page.removeViewAt(page.childCount - 1)
-                while (page.childCount < b.size) page.addView(icon(0))
-                page.views().forEachIndexed { k, v ->
-                    v.tag =
-                        Item(
-                            id = k + 1L,
-                            kind = Kind.APP,
-                            x = b[k].x,
-                            y = b[k].y,
-                            w = b[k].w,
-                            h = b[k].h,
-                        )
-                }
+        /** The user's pages, or sample ones when there is nothing on them yet. */
+        private fun fillDesk(c: Int, r: Int) {
+            val real = Store.items.any { it.container == Item.DESK }
+            val half = key == "half_cells" && Prefs.halfCells.value && c > 2
+            if (!real || key == "half_cells") {
+                main = 0
+                fill(
+                    desk,
+                    (0..1).map { page ->
+                        // Half steps show as one row that stands between the others.
+                        val l = ArrayList<Item>()
+                        for (y in 0 until r) for (x in 0 until c) if (page == 0 || y >= r - 2) {
+                            val moved = half && page == 0 && y == r / 2
+                            if (!moved) l += sample(Box(0, x * 2, y * 2, 2, 2))
+                            else if (x < c - 1) l += sample(Box(0, x * 2 + 1, y * 2, 2, 2))
+                        }
+                        l
+                    },
+                )
+                if (desk.pos > 1f) desk.jump(0)
+                return
             }
+            val from = desk.count == 0
+            val away = PagesByTime.hidden()
+            val all = (0 until Prefs.pages.value).filter { it !in away }
+            val at = all.indexOf(Prefs.defaultPage.value).coerceAtLeast(0)
+            // A few around the main one are enough, and keep this quick.
+            val some = all.subList((at - 2).coerceAtLeast(0), minOf(all.size, at + 4))
+            main = some.indexOf(all[at])
+            val pages = some.map { placed(Store.on(Item.DESK, it), c, r) }.toMutableList()
+            val moves = setOf("desk_effect", "desk_infinite", "indicator", "wallpaper_scroll")
+            if (pages.size == 1 && key in moves)
+                pages += (0 until c).map { sample(Box(0, it * 2, (r - 1) * 2, 2, 2)) }
+            fill(desk, pages)
+            if (from || desk.pos > desk.count - 1) desk.jump(main)
+        }
+
+        private fun sample(b: Box) =
+            Item(id = SAMPLE, kind = Kind.APP, x = b.x, y = b.y, w = b.w, h = b.h)
+
+        /**
+         * Copies of these, each where it would be in a grid of this size. While a slider is still
+         * moving nothing on the home screen itself changes.
+         */
+        private fun placed(l: List<Item>, c: Int, r: Int): List<Item> {
+            val copies =
+                l.sortedWith(compareBy({ it.rank }, { it.id })).map {
+                    it.copy().apply {
+                        w = w.coerceAtMost(c * 2)
+                        h = h.coerceAtMost(r * 2)
+                    }
+                }
+            val (stay, move) = copies.partition { it.box.inside(c, r) }
+            val done = stay.toMutableList()
+            for (i in move) Grid.first(done.map { it.box }, i.id, i.w, i.h, c, r)?.let {
+                i.x = it.x
+                i.y = it.y
+                done += i
+            }
+            return done
+        }
+
+        /** The same views again where they can stay, as this runs at every step of a slider. */
+        private fun fill(p: Pager, all: List<List<Item>>) {
+            while (p.count > all.size) p.removeViewAt(p.count - 1)
+            while (p.count < all.size) p.addView(Page(act, 0, p.count))
+            for ((page, l) in pages(p).zip(all)) {
+                val old = page.views()
+                val same =
+                    old.size == l.size &&
+                        old.zip(l).all { (v, i) ->
+                            if (i.isWidget) v is Still && v.item.id == i.id else v is IconView
+                        }
+                if (!same) {
+                    page.removeAllViews()
+                    for (i in l) page.addView(if (i.isWidget) Still(i) else icon(0))
+                }
+                page.views().zip(l).forEach { (v, i) -> v.tag = i }
+            }
+        }
+
+        private fun dress(p: Page, look: Look, sample: () -> AppInfo) {
+            for (v in p.views()) {
+                val i = v.tag as Item
+                if (v is IconView) if (i.id == SAMPLE) v.bind(sample(), look) else v.bind(i, look)
+                v.invalidateOutline()
+            }
+        }
+
+        private fun moveWallpaper(p: Float) {
+            if (!see || windowToken == null || desk.count < 2) return
+            try {
+                android.app.WallpaperManager.getInstance(act)
+                    .setWallpaperOffsets(windowToken, (p / (desk.count - 1)).coerceIn(0f, 1f), .5f)
+            } catch (_: Exception) {}
         }
 
         override fun onMeasure(ws: Int, hs: Int) {
@@ -502,11 +656,9 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
             }
             if (opened > 0f) {
                 val from =
-                    (desk.getChildAt(0) as? Page)?.let { p ->
-                        p.views().getOrNull(p.childCount - 2)?.let { v ->
-                            (v as IconView).iconRect().apply {
-                                offset(v.left.toFloat(), v.top.toFloat())
-                            }
+                    (desk.getChildAt(desk.current) as? Page)?.let { p ->
+                        p.views().filterIsInstance<IconView>().lastOrNull()?.let { v ->
+                            v.iconRect().apply { offset(v.left.toFloat(), v.top.toFloat()) }
                         }
                     } ?: RectF(w / 2, h / 2, w / 2, h / 2)
                 val k = opened
@@ -686,8 +838,13 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                     val j = i - if (n == 0) usual.size else 0
                     if (n == 0 && i < usual.size) v.bind(usual[i], look)
                     else if (n == 0 && j == at) {
-                        v.sample = sampleFolder(4, 5)
-                        v.bind(Item(kind = Kind.FOLDER, title = words(R.string.folder)), look)
+                        val own =
+                            Store.items.firstOrNull { it.container == Item.DRAWER && !it.locked }
+                        if (own == null) v.sample = sampleFolder(4, 5)
+                        v.bind(
+                            own ?: Item(kind = Kind.FOLDER, title = words(R.string.folder)),
+                            look,
+                        )
                     } else v.bind(l[k++ % l.size], look)
                     v.tag =
                         Item(
@@ -767,12 +924,14 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                 brush.textSize = 16f.dp
                 brush.typeface = Type.of(act, 500)
                 brush.textAlign = Paint.Align.CENTER
-                for ((n, t) in
-                    listOf(words(R.string.apps), words(R.string.work), words(R.string.games))
-                        .withIndex()) {
+                val own = Tab.all().map { it.name }.take(2)
+                val names =
+                    listOf(words(R.string.apps)) +
+                        own.ifEmpty { listOf(words(R.string.work), words(R.string.games)) }
+                for ((n, t) in names.withIndex()) {
                     val on = n == pager.current
                     brush.color = if (on) ink else faint(0x99)
-                    val x = w * (across(n, 3) + .5f) / 3
+                    val x = w * (across(n, names.size) + .5f) / names.size
                     c.drawText(t, x, m + 27.dp, brush)
                     if (on) {
                         brush.color =
@@ -878,7 +1037,11 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                 sample = null
                 count = null
                 caption = null
-                if (of == "folders" && n == 0) {
+                val folder = ownFolder
+                val own = if (list || dots) null else ownIcons.getOrNull(n)
+                if (of == "folders" && n == 0 && folder != null && key != "folder_cover_new")
+                    bind(folder.copy(), look)
+                else if (of == "folders" && n == 0) {
                     val c = key == "folder_cover_new" && Prefs.folderCover.value
                     sample = sampleFolder(9)
                     bind(
@@ -897,10 +1060,9 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                     if (dots) count = if (Prefs.dots.value == "off") 0 else if (n == 0) 1 else 12
                     if (list && n == 1 && (look.lines > 1 || key == "drawer_label_lines"))
                         caption = words(R.string.an_app_with_a)
-                    val a =
-                        if (list) sorted.let { it[n % it.size] }
-                        else if (dots) app(n) else app(n + 6)
-                    bind(a, look)
+                    if (own != null) bind(own, look)
+                    else if (list) bind(sorted.let { it[n % it.size] }, look)
+                    else bind(if (dots) app(n) else app(n + 6), look)
                 }
             }
             requestLayout()
@@ -996,6 +1158,7 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
         private var back = 0
         private var ink = 0
         private var n = 6
+        private var title = ""
         private val name
             get() = if (Prefs.folderTitle.value) 40.dp else 0
 
@@ -1013,6 +1176,9 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
             back = if (night) Prefs.folderColorNight.value else Prefs.folderColor.value
             ink = if (IconView.light(back)) 0xFF15181C.toInt() else Color.WHITE
             // Enough apps to fill the most columns, when that is what changes.
+            val own = ownFolder?.takeIf { key != "folder_cols" }
+            val inside = own?.let { Store.seen(it) }.orEmpty().take(9)
+            title = own?.title.orEmpty().ifEmpty { words(R.string.folder) }
             n =
                 if (key == "folder_cols")
                     when (Prefs.folderCols.value) {
@@ -1021,7 +1187,7 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                         4 -> 12
                         else -> Prefs.folderCols.value * 3
                     }
-                else 6
+                else if (own != null) inside.size else 6
             cols = if (key == "folder_cols") Prefs.folderCols.value else FolderPanel.columns(n)
             val look = Look.folder(ink)
             cellW = look.icon + 28.dp
@@ -1032,7 +1198,9 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                     18.dp
             while (childCount > n) removeViewAt(childCount - 1)
             while (childCount < n) addView(icon(0))
-            for (i in 0 until n) (getChildAt(i) as IconView).bind(app(i), look)
+            for (i in 0 until n) (getChildAt(i) as IconView).let { v ->
+                inside.getOrNull(i)?.let { v.bind(it, look) } ?: v.bind(app(i), look)
+            }
             requestLayout()
             invalidate()
         }
@@ -1073,10 +1241,65 @@ class Preview(private val act: Activity, private val ui: Ui, private val of: Str
                 brush.textSize = 16f.dp
                 brush.typeface = Type.of(act, 500)
                 brush.textAlign = Paint.Align.CENTER
-                c.drawText(words(R.string.folder), width / 2f, height - 18f.dp, brush)
+                c.drawText(
+                    android.text.TextUtils.ellipsize(
+                            title,
+                            android.text.TextPaint(brush),
+                            width - 20f.dp,
+                            android.text.TextUtils.TruncateAt.END,
+                        )
+                        .toString(),
+                    width / 2f,
+                    height - 18f.dp,
+                    brush,
+                )
                 brush.textAlign = Paint.Align.LEFT
             }
         }
+    }
+
+    /**
+     * One of the user's widgets. Among the settings for widgets it keeps its form in a place of
+     * another one.
+     */
+    private inner class Still(val item: Item, val whole: Boolean = false) : View(act) {
+        private val pic = still(item)
+        private val brush = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val r = RectF()
+
+        init {
+            outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: Outline) {
+                        place()
+                        o.setRoundRect(
+                            r.left.toInt(),
+                            r.top.toInt(),
+                            r.right.toInt(),
+                            r.bottom.toInt(),
+                            Prefs.widgetRound.value.dp.toFloat(),
+                        )
+                    }
+                }
+            clipToOutline = true
+        }
+
+        private fun place() {
+            r.set(0f, 0f, width.toFloat(), height.toFloat())
+            if (!whole || pic == null || width == 0) return
+            val k = minOf(r.width() / pic.width, r.height() / pic.height)
+            r.inset((r.width() - pic.width * k) / 2, (r.height() - pic.height * k) / 2)
+        }
+
+        override fun onDraw(c: Canvas) {
+            place()
+            if (pic != null) c.drawBitmap(pic, null, r, brush) else c.drawColor(0x59101316)
+        }
+    }
+
+    private companion object {
+        /** The number of an item that stands for no real one. */
+        const val SAMPLE = -7L
     }
 
     /** Two widgets made up for this: a month, and the weather. */

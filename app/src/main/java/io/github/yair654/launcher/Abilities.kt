@@ -141,6 +141,10 @@ object Abilities {
             }
     }
 
+    /** Whether the app can do one of these, each named by its first word in the list above. */
+    fun does(a: AppInfo, vararg what: String) =
+        can.any { (b, by) -> b.words[0] in what && a.cn.packageName in by }
+
     private fun any(a: AppInfo, fits: (String) -> Boolean) =
         can.any { (b, by) ->
             (a.cn.packageName in by ||

@@ -17,6 +17,10 @@ class Drag(private val home: HomeView) {
     val active
         get() = lifted != null
 
+    /** What moves along with it, when several things were chosen. */
+    var along = emptyList<Item>()
+        private set
+
     private var item: Item? = null
     private var isNew = false
     private var pic: Bitmap? = null
@@ -28,6 +32,8 @@ class Drag(private val home: HomeView) {
     private var y0 = 0f
     private var grow = 0f
     private var over: IconView? = null
+    /** The widget it would make a stack with. */
+    private var onto: View? = null
     private var plan: List<Box>? = null
     private var planPage: Page? = null
     private var pagesBefore = 1
@@ -45,10 +51,10 @@ class Drag(private val home: HomeView) {
         object : Runnable {
             override fun run() {
                 if (!active || edge == 0) return
-                val to = home.desk.target + edge
-                if (to in 0 until home.desk.count || home.desk.loop) {
+                val to = home.desk.beside(edge)
+                if (to != null) {
                     clearPlan()
-                    home.desk.goTo(Math.floorMod(to, home.desk.count))
+                    home.desk.go(home.desk.spotOf(home.desk.target) + edge)
                     Motion.buzz(home, false)
                 }
                 home.postDelayed(this, 750)
@@ -167,6 +173,8 @@ class Drag(private val home: HomeView) {
             return
         }
         lifted = i
+        along = home.several?.chosen?.filter { it !== i }.orEmpty()
+        home.endSeveral()
         pagesBefore = Prefs.pages.value
         home.closeMenu()
         if (home.folder == null || isNew) home.closeFolder()
@@ -213,7 +221,7 @@ class Drag(private val home: HomeView) {
     private val bar: List<Int>
         get() {
             val i = lifted ?: return emptyList()
-            val app = if (i.kind == Kind.APP) Apps.of(i) else null
+            val app = if (i.kind == Kind.APP && along.isEmpty()) Apps.of(i) else null
             return listOf(if (isNew) R.string.cancel else R.string.remove) +
                 if (app != null && home.act.canUninstall(app)) listOf(R.string.uninstall)
                 else emptyList()
@@ -246,7 +254,7 @@ class Drag(private val home: HomeView) {
             setEdge(0)
             return
         }
-        val inDock = home.dockOn && i.kind != Kind.WIDGET && y > home.dock.top
+        val inDock = home.dockOn && !i.isWidget && y > home.dock.top
         setEdge(if (inDock) 0 else if (x < 22.dp) -1 else if (x > home.width - 22.dp) 1 else 0)
         if (home.desk.moving && !inDock) {
             notOver()
@@ -258,11 +266,11 @@ class Drag(private val home: HomeView) {
         val py = cy - pager.top
         // Over the middle of an app: a folder with it. Over a folder: into it.
         val target =
-            if (i.kind == Kind.WIDGET || i.isFolder) null
+            if (i.isWidget || i.isFolder) null
             else
                 page.views().filterIsInstance<IconView>().firstOrNull { v ->
                     val t = v.item!!
-                    if (t === i) return@firstOrNull false
+                    if (t === i || t in along) return@firstOrNull false
                     // Measure from its saved place and not from where it moved to, or it keeps
                     // running away from the finger.
                     val at = page.rect(t.box)
@@ -282,6 +290,15 @@ class Drag(private val home: HomeView) {
             }
         }
         if (over != null) return
+        val under = if (i.isWidget) page.views().lastOrNull { covers(page, it, i, py) } else null
+        if (under !== onto) {
+            onto = under
+            if (under != null) {
+                clearPlan()
+                Motion.buzz(home, false)
+            }
+        }
+        if (onto != null) return
         val w = i.w
         val h = if (inDock) 2 else i.h
         val step = if (Prefs.halfCells.value) 1 else 2
@@ -293,8 +310,9 @@ class Drag(private val home: HomeView) {
         val by = snap((py - page.padT) / page.cellH - h / 2f, page.rows * 2 - h)
         val b = Box(i.id, bx, by, w, h)
         if (planPage === page && plan?.first() == b) return
-        val all = Store.on(page.container, page.index).filter { it !== i }.map { it.box }
-        val free = Prefs.overlap.value && i.kind == Kind.WIDGET && b.inside(page.cols, page.rows)
+        val all =
+            Store.on(page.container, page.index).filter { it !== i && it !in along }.map { it.box }
+        val free = Prefs.overlap.value && i.isWidget && b.inside(page.cols, page.rows)
         val p = if (free) listOf(b) else Grid.push(all, b, page.cols, page.rows)
         home.removeCallbacks(show)
         if (planPage !== page)
@@ -309,8 +327,29 @@ class Drag(private val home: HomeView) {
         if (p == null || p.size == 1) page.preview = emptyMap() else home.postDelayed(show, 240)
     }
 
+    /**
+     * Whether the held widget's middle is on the middle of this one. Nearer its edges it only makes
+     * room. Where widgets may overlap nothing makes room, and covering most of one is enough, or
+     * they would look like a stack without being one.
+     */
+    private fun covers(page: Page, v: View, i: Item, py: Float): Boolean {
+        val t = page.itemOf(v)
+        if (!t.isWidget || t === i) return false
+        val r = page.rect(t.box)
+        if (Prefs.overlap.value) {
+            val w = i.w * page.cellW
+            val h = i.h * page.cellH
+            val both = RectF(cx - w / 2, py - h / 2, cx + w / 2, py + h / 2)
+            val larger = maxOf(w * h, r.width() * r.height())
+            if (both.intersect(r) && both.width() * both.height() > larger / 2) return true
+        }
+        r.inset(r.width() * .28f, r.height() * .28f)
+        return r.contains(cx, py)
+    }
+
     private fun notOver() {
         home.removeCallbacks(enterFolder)
+        onto = null
         over?.inviting = 0f
         over = null
     }
@@ -351,9 +390,7 @@ class Drag(private val home: HomeView) {
         val i = lifted
         if (i == null) {
             // Held and let go in place: a widget shows its frame.
-            item
-                ?.takeIf { it.kind == Kind.WIDGET && !isNew && !Prefs.lockDesk.value }
-                ?.let { home.resize(it) }
+            item?.takeIf { it.isWidget && !isNew && !Prefs.lockDesk.value }?.let { home.resize(it) }
             item = null
             pic = null
             return
@@ -361,6 +398,8 @@ class Drag(private val home: HomeView) {
         val hot = barHot
         val does = bar
         val into = over?.item
+        val stack = onto?.let { it.tag as Item }
+        val more = along
         val page = planPage
         val p = plan
         val f = home.folder
@@ -370,17 +409,36 @@ class Drag(private val home: HomeView) {
             hot >= 0 -> {
                 finish()
                 if (does[hot] == R.string.uninstall) Apps.of(i)?.let { home.act.uninstall(it) }
-                else if (does[hot] == R.string.remove) home.remove(i)
+                else if (does[hot] == R.string.remove) home.remove(listOf(i) + more)
                 return
             }
             f != null -> {
                 f.unhover()
                 f.settle(i, cx, cy)
+                more.forEach { join(f.item, it) }
                 if (i.kind == Kind.SHORTCUT && was != i.container)
                     Apps.pinShortcuts(i.target, i.user)
             }
-            into != null -> putInto(into, i)
+            into != null -> {
+                putInto(into, i)
+                Store.byId(i.container)?.let { t -> more.forEach { join(t, it) } }
+            }
+            stack != null -> {
+                val on = Stacks.put(i, stack)
+                val new = isNew
+                finish()
+                if (new) home.act.setUp(i) else home.resize(on)
+                return
+            }
             page != null && p != null -> {
+                // How far each was from this one, to keep the form they had together.
+                val apart =
+                    more.map {
+                        if (it.container == i.container && it.screen == i.screen)
+                            it.x - i.x to it.y - i.y
+                        else 0 to 0
+                    }
+                more.forEach { it.screen = -1 }
                 val here = Store.on(page.container, page.index)
                 val moved =
                     p.drop(1).mapNotNull { b ->
@@ -407,6 +465,7 @@ class Drag(private val home: HomeView) {
                     return
                 }
                 Store.save(i)
+                follow(i, more, apart)
                 if (i.kind == Kind.SHORTCUT && isNew) Apps.pinShortcuts(i.target, i.user)
             }
             else -> {
@@ -414,9 +473,53 @@ class Drag(private val home: HomeView) {
             }
         }
         if (oldFolder != null && i.container != was) Store.tidyFolder(oldFolder)
-        val stay = i.kind == Kind.WIDGET && !isNew
+        val stay = i.isWidget && !isNew
         finish()
         if (stay) home.resize(i)
+    }
+
+    /** Into a folder too, unless it is a folder itself: that one stays where it was. */
+    private fun join(folder: Item, i: Item) {
+        if (i.isFolder) return
+        i.rank = (Store.inside(folder).maxOfOrNull { it.rank } ?: -1) + 1
+        i.container = folder.id
+        i.w = 2
+        i.h = 2
+        Store.save(i)
+    }
+
+    /** The others go to where they were beside the one that was held, or the nearest free place. */
+    private fun follow(first: Item, more: List<Item>, apart: List<Pair<Int, Int>>) {
+        for ((i, by) in more.zip(apart)) {
+            val dock = first.container == Item.DOCK
+            val cols = if (dock) Prefs.dockCols.value else Prefs.deskCols.value
+            val rows = if (dock) 1 else Prefs.deskRows.value
+            if (dock) {
+                i.w = 2
+                i.h = 2
+            }
+            fun near(step: Int) =
+                Grid.nearest(
+                    Store.on(first.container, first.screen).map { it.box },
+                    i.id,
+                    (first.x + by.first).coerceIn(0, (cols * 2 - i.w).coerceAtLeast(0)),
+                    (first.y + by.second).coerceIn(0, (rows * 2 - i.h).coerceAtLeast(0)),
+                    i.w,
+                    i.h,
+                    cols,
+                    rows,
+                    step,
+                )
+            // In line with it, and between the others only when that is all there is.
+            val spot = near(2) ?: near(1)
+            if (spot != null) {
+                i.container = first.container
+                i.screen = first.screen
+                i.x = spot.x
+                i.y = spot.y
+            } else Store.placeAnywhere(i, if (dock) home.desk.current else first.screen)
+            Store.save(i)
+        }
     }
 
     private fun putInto(t: Item, i: Item) {
@@ -469,6 +572,7 @@ class Drag(private val home: HomeView) {
         over = null
         clearPlan()
         lifted = null
+        along = emptyList()
         item = null
         pic = null
         grow = 0f
@@ -519,12 +623,48 @@ class Drag(private val home: HomeView) {
             }
         }
         val i = lifted!!
+        onto?.let { drawStack(c, it) }
         val k =
-            if (i.kind == Kind.WIDGET) 1f else (1 + .14f * grow) * (if (over != null) .8f else 1f)
+            if (onto != null) .7f
+            else if (i.isWidget) 1f else (1 + .14f * grow) * (if (over != null) .8f else 1f)
         val w = b.width * k
         val h = b.height * k
         pen.color = Color.BLACK
-        pen.alpha = if (i.kind == Kind.WIDGET) 200 else 235
+        pen.alpha = if (i.isWidget) 200 else 235
         c.drawBitmap(b, null, RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), pen)
+        if (along.isNotEmpty()) {
+            val r = 13f.dp
+            val x = cx + w / 2 - r * .5f
+            val y = cy - h / 2 + r * .5f
+            pen.color = Color.WHITE
+            pen.alpha = 255
+            c.drawCircle(x, y, r, pen)
+            label(c, "${along.size + 1}", x, y, 0xFF15181C.toInt())
+        }
+    }
+
+    private fun label(c: Canvas, s: String, x: Float, y: Float, color: Int) {
+        pen.color = color
+        pen.textAlign = Paint.Align.CENTER
+        pen.textSize = 14f.dp
+        pen.typeface = Type.of(home.context, 600)
+        c.drawText(s, x, y - (pen.ascent() + pen.descent()) / 2, pen)
+    }
+
+    /** The widget below lights up and says what letting go would do. */
+    private fun drawStack(c: Canvas, v: View) {
+        val r = (v.parent as Page).rect((v.tag as Item).box)
+        val q = Prefs.widgetRound.value.dp + 2f.dp
+        pen.color = 0x73FFFFFF
+        c.drawRoundRect(r, q, q, pen)
+        val s = words(if (v is StackView) R.string.add_to_the_stack else R.string.stack_them)
+        pen.textSize = 14f.dp
+        pen.typeface = Type.of(home.context, 600)
+        val w = pen.measureText(s) / 2 + 16.dp
+        // Over the widget, as the finger and what it holds cover its middle.
+        val y = if (r.top - 24.dp > barHeight) r.top - 24.dp else r.bottom + 24.dp
+        pen.color = 0xE61C1F22.toInt()
+        c.drawRoundRect(r.centerX() - w, y - 17.dp, r.centerX() + w, y + 17.dp, 17f.dp, 17f.dp, pen)
+        label(c, s, r.centerX(), y, Color.WHITE)
     }
 }

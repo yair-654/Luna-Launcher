@@ -1,48 +1,53 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="112" alt="Luna's icon">
+<img src="docs/banner.svg" width="100%" alt="Luna: your home screen, arranged exactly the way you want it">
 
-# Luna Launcher
+<br><br>
 
-**Your home screen, arranged exactly the way you want it.**
+<img src="docs/icon.svg" width="72" alt="Luna's icon">
 
-A customizable Android launcher in the spirit of the classic ones.<br>
-No ads. No tracking. No internet permission.
-
-[![Release](https://img.shields.io/github/v/release/yair-654/Luna-Launcher?label=release&color=4C5BA8)](https://github.com/yair-654/Luna-Launcher/releases/latest)
-[![Android 9+](https://img.shields.io/badge/Android-9%2B-4C5BA8)](https://github.com/yair-654/Luna-Launcher/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-4C5BA8)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/yair-654/Luna-Launcher?style=for-the-badge&label=release&color=4C5BA8)](https://github.com/yair-654/Luna-Launcher/releases/latest)
+[![Android 9+](https://img.shields.io/badge/Android-9%2B-4C5BA8?style=for-the-badge)](https://github.com/yair-654/Luna-Launcher/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-4C5BA8?style=for-the-badge)](LICENSE)
 
 ### [Download Luna](https://github.com/yair-654/Luna-Launcher/releases/latest)
 
+A customizable Android launcher in the spirit of the classic ones.<br>
+Free, open source, and in English and Hebrew.
+
 </div>
 
-> [!NOTE]
-> Luna is in beta. Keep your current launcher until you're happy with it.
+<br>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/half.svg" alt="An icon placed halfway between two squares of the grid"></td>
+<td width="33%"><img src="docs/cover.svg" alt="A folder that looks like a single app, and what is inside it"></td>
+<td width="33%"><img src="docs/stack.svg" alt="Several widgets stacked in one place"></td>
+</tr>
+<tr>
+<td valign="top"><b>Exactly where you want it</b><br>Your own grid, with icons and widgets halfway between its squares if you like.</td>
+<td valign="top"><b>A folder in disguise</b><br>It looks like one app. Tap to open that app, swipe up for the rest.</td>
+<td valign="top"><b>Widgets in a stack</b><br>Keep several in one place and swipe between them.</td>
+</tr>
+</table>
 
 ## Coming from Nova?
 
-Bring your Nova backup with you. Luna imports your pages, folders, widgets, hidden apps and many of your settings, right on
-your phone.
+Bring your backup. Luna imports your pages, folders, widgets, hidden apps and many of your settings, right on your phone.
 
-## What you can do
+## What else it does
 
-**Put things where you want them.** Choose your own grid, and place icons and widgets halfway between its squares. Resize
-widgets, let them overlap, and pick from 12 page effects.
-
-**Keep folders tidy.** Folders open above the dock. A folder can look like a single app: tap it to open the app, swipe up to
-see the rest. Any folder can be locked.
-
-**Find anything.** The search forgives typos and the wrong keyboard language, and finds apps by their folder or by what they
-do, like "browser". It also does math and converts units, all offline.
-
-**Hide apps.** Hidden apps are gone from the drawer and the search. Open them with a gesture or a secret word, with your
-fingerprint or PIN if you like.
-
-**Make it yours.** Icon packs, icon shapes, your own name and icon for any app, 13 gestures on the home screen, and swipes on
-every icon. The app drawer has tabs, folders and fast letters.
-
-**Use it in English or Hebrew.**
+| Feature | What you get |
+|---|---|
+| **Search** | Forgives typos and the wrong keyboard language. Finds apps by their folder or by what they do, like "browser". Does math and converts units, all offline |
+| **Hidden apps** | Gone from the drawer and the search. Open them with a gesture or a secret word, with your fingerprint or PIN if you like |
+| **Gestures** | 13 on the home screen, and swipes on every icon. One can open a widget over the home screen |
+| **Icons** | Icon packs, shapes, your own name and icon for any app, or one color for all of them that fits your wallpaper |
+| **App drawer** | Folders, fast letters and tabs. Luna can suggest the tabs |
+| **Pages** | 12 page effects, moving several icons at once, and pages that show only at the hours you choose |
+| **Folders** | They open above the dock, and any of them can be locked |
+| **Backups** | Save your setup to a file, or let Luna save one every week to a folder you choose |
 
 ## Privacy
 

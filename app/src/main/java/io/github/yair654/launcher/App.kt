@@ -14,6 +14,8 @@ class App : Application() {
         var stale = false
         Prefs.update { was ->
             stale = was < 2
+            // Icons without a shape used to stay as they are, and looked out of place.
+            if (was < 3 && !Prefs.iconReshape.value) Prefs.iconReshape.reset()
             if (was < 1) {
                 if (Prefs.folderShape.value == "none") Prefs.folderShape.reset()
                 Store.items
@@ -22,6 +24,8 @@ class App : Application() {
                     .let { Store.save(*it.toTypedArray()) }
             }
         }
+        // A copy the first version kept to undo an import with.
+        deleteFile("before.json")
         Apps.init(this)
         Icons.init(this)
         IconPacks.init(this)

@@ -1,5 +1,6 @@
 package io.github.yair654.launcher
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.appwidget.AppWidgetProviderInfo
 import android.graphics.Canvas
@@ -10,7 +11,9 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
@@ -23,59 +26,83 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Every widget on the phone, by app. A tap opens an app's widgets; a tap on one puts it on the page
- * in view.
+ * Every widget on the phone, by app, in a panel. A tap on an app opens its widgets; a tap on one
+ * puts it on the page in view, or gives it to [picked].
  */
-class WidgetPicker(private val act: HomeActivity) {
+class WidgetPicker(
+    private val act: HomeActivity,
+    private val title: String = words(R.string.widgets),
+    private val picked: ((Item) -> Unit)? = null,
+) {
     private class Group(
         val pkg: String,
         val name: String,
         val widgets: List<AppWidgetProviderInfo>,
     )
 
-    fun show() {
-        if (Prefs.lockDesk.value) {
-            act.say(words(R.string.the_home_screen_is))
-            return
+    /** One or two widgets side by side, and whether they end their app's card. */
+    private class Line(val widgets: List<AppWidgetProviderInfo>, val last: Boolean)
+
+    private val ui = Ui(act)
+    private val p = ui.p
+    private val pm = act.packageManager
+    private val main = Handler(Looper.getMainLooper())
+    private val pool = Executors.newFixedThreadPool(2)
+    /** What was made once stays, so nothing flickers while the list moves. */
+    private val made = HashMap<AppWidgetProviderInfo, View>()
+
+    private fun locked() =
+        (picked == null && Prefs.lockDesk.value).also {
+            if (it) act.say(words(R.string.the_home_screen_is))
         }
-        val ui = Ui(act)
-        val p = ui.p
-        val pm = act.packageManager
+
+    private fun groups(): List<Group> {
         val hidden =
             if (Prefs.hiddenNoWidgets.value)
                 Prefs.hidden.value
                     .map { it.substringBefore('/') to it.substringAfter('|').toLong() }
                     .toSet()
             else emptySet()
-        val groups =
-            Apps.launcher.profiles
-                .filter { !Apps.isPrivate(it) }
-                .flatMap { u ->
+        return Apps.launcher.profiles
+            .filter { !Apps.isPrivate(it) }
+            .flatMap { u ->
+                try {
+                    act.widgets.getInstalledProvidersForProfile(u)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+            .filter(::shows)
+            .groupBy { it.provider.packageName to serial(it) }
+            .filterKeys { it !in hidden }
+            .map { (k, l) ->
+                Group(
+                    k.first,
                     try {
-                        act.widgets.getInstalledProvidersForProfile(u)
+                        pm.getApplicationLabel(pm.getApplicationInfo(k.first, 0)).toString()
                     } catch (_: Exception) {
-                        emptyList()
-                    }
-                }
-                .filter {
-                    it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0
-                }
-                .groupBy { it.provider.packageName to serial(it) }
-                .filterKeys { it !in hidden }
-                .map { (k, l) ->
-                    Group(
-                        k.first,
-                        try {
-                            pm.getApplicationLabel(pm.getApplicationInfo(k.first, 0)).toString()
-                        } catch (_: Exception) {
-                            k.first
-                        },
-                        l.sortedBy { it.loadLabel(pm).lowercase() },
-                    )
-                }
-                .sortedBy { it.name.lowercase() }
-        val main = Handler(Looper.getMainLooper())
-        val pool = Executors.newFixedThreadPool(2)
+                        k.first
+                    },
+                    l.sortedBy { it.loadLabel(pm).lowercase() },
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    /** The widgets of one app alone. */
+    fun show(app: AppInfo) {
+        if (locked()) return
+        val l = of(act, app).sortedBy { it.loadLabel(pm).lowercase() }
+        ui.sheet(app.label) { d ->
+                setPadding(12.dp, 0, 12.dp, 0)
+                lines(l).forEach { addView(tiles(it.widgets, d)) }
+            }
+            .setOnDismissListener { pool.shutdownNow() }
+    }
+
+    fun show() {
+        if (locked()) return
+        val groups = groups()
         val d =
             Dialog(
                 act,
@@ -88,14 +115,16 @@ class WidgetPicker(private val act: HomeActivity) {
         fun flat(): List<Any> {
             val q = Search.plain(query)
             return if (q.isEmpty())
-                groups.flatMap { g -> listOf<Any>(g) + if (g === open) g.widgets else emptyList() }
+                groups.flatMap { g ->
+                    listOf<Any>(g) + if (g === open) lines(g.widgets) else emptyList()
+                }
             else
                 groups
                     .filter { g ->
                         Search.plain(g.name).contains(q) ||
                             g.widgets.any { Search.plain(it.loadLabel(pm)).contains(q) }
                     }
-                    .flatMap { listOf<Any>(it) + it.widgets }
+                    .flatMap { listOf<Any>(it) + lines(it.widgets) }
         }
         rows =
             Rows(
@@ -108,90 +137,118 @@ class WidgetPicker(private val act: HomeActivity) {
             ) { v, x ->
                 v as FrameLayout
                 v.removeAllViews()
-                if (x is Group)
-                    v.addView(
-                        ui.row(
-                                x.name,
-                                counted(R.plurals.widgets, x.widgets.size),
-                                ui.text(if (x === open) "−" else "+", 20f, p.soft),
-                            ) {
-                                open = if (open === x) null else x
-                                rows.show(flat())
-                            }
-                            .apply {
-                                val im = ImageView(act)
-                                addView(
-                                    im,
-                                    0,
-                                    LinearLayout.LayoutParams(36.dp, 36.dp).apply {
-                                        marginEnd = 16.dp
-                                    },
-                                )
-                                v.tag = x
-                                pool.execute {
-                                    val i =
-                                        try {
-                                            pm.getApplicationIcon(x.pkg)
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                    main.post { if (v.tag === x) im.setImageDrawable(i) }
-                                }
-                            }
-                    )
-                else {
-                    x as AppWidgetProviderInfo
-                    val (w, h) = act.home.widgetSize(x)
-                    val im =
-                        ImageView(act).apply {
-                            adjustViewBounds = true
-                            maxHeight = 170.dp
-                            scaleType = ImageView.ScaleType.FIT_START
-                        }
-                    v.tag = x
-                    v.addView(
-                        ui.column().apply {
-                            setPadding(72.dp, 6.dp, 20.dp, 16.dp)
-                            background = ui.press()
-                            isFocusable = true
-                            addView(im, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                            addView(
-                                ui.text(x.loadLabel(pm), 15f).apply { setPadding(0, 6.dp, 0, 0) }
-                            )
-                            addView(ui.text("${w / 2} × ${h / 2}", 13f, p.soft))
-                            setOnClickListener {
-                                d.dismiss()
-                                add(x, w, h)
-                            }
-                        }
-                    )
-                    pool.execute {
-                        val i =
-                            try {
-                                x.loadPreviewImage(act, 0) ?: x.loadIcon(act, 0)
-                            } catch (_: Throwable) {
-                                null
-                            }
-                        main.post { if (v.tag === x) im.setImageDrawable(i) }
+                v.tag = x
+                val r = 24f.dp
+                val top = x is Group
+                val foot = if (x is Line) x.last else x !== open && query.isBlank()
+                v.setPadding(16.dp, if (top) 8.dp else 0, 16.dp, 0)
+                val t = if (top) r else 0f
+                val b = if (foot) r else 0f
+                val back =
+                    android.graphics.drawable.GradientDrawable().apply {
+                        setColor(p.card)
+                        cornerRadii = floatArrayOf(t, t, t, t, b, b, b, b)
                     }
-                }
+                val inside =
+                    if (x is Group)
+                        header(x, x === open || query.isNotBlank()) {
+                            open = if (open === x) null else x
+                            rows.show(flat())
+                        }
+                    else
+                        tiles((x as Line).widgets, d).apply {
+                            setPadding(8.dp, 0, 8.dp, if (x.last) 12.dp else 4.dp)
+                        }
+                inside.foreground = inside.background
+                inside.background = back
+                inside.clipToOutline = true
+                v.addView(inside)
+            }
+        val list =
+            RecyclerView(act).apply {
+                layoutManager = LinearLayoutManager(act)
+                adapter =
+                    if (picked != null) rows
+                    else androidx.recyclerview.widget.ConcatAdapter(rows, own(d))
+                itemAnimator = null
+                clipToPadding = false
             }
         val col =
             ui.column().apply {
-                setBackgroundColor(p.bg)
+                background =
+                    android.graphics.drawable.GradientDrawable().apply {
+                        setColor(p.bg)
+                        val r = 30f.dp
+                        cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                    }
+                clipToOutline = true
+                isClickable = true
                 addView(
-                    ui.text(words(R.string.widgets), 30f, p.ink, true).apply {
-                        setPadding(24.dp, 28.dp, 24.dp, 10.dp)
+                    View(act).apply { background = ui.round(p.line, 3f.dp) },
+                    LinearLayout.LayoutParams(36.dp, 5.dp).apply {
+                        gravity = android.view.Gravity.CENTER_HORIZONTAL
+                        topMargin = 10.dp
+                    },
+                )
+                addView(
+                    ui.text(title, 26f, p.ink, true).apply {
+                        setPadding(24.dp, 16.dp, 24.dp, 8.dp)
+                        isAccessibilityHeading = true
                     }
                 )
                 addView(
                     ui.field("", words(R.string.find_a_widget), p.card) {
-                        query = it
-                        rows.show(flat())
-                    }
+                            query = it
+                            rows.show(flat())
+                        }
+                        .apply {
+                            val glass = act.getDrawable(R.drawable.s_search)!!.mutate()
+                            glass.setTint(p.soft)
+                            glass.setBounds(0, 0, 22.dp, 22.dp)
+                            setCompoundDrawablesRelative(glass, null, null, null)
+                            compoundDrawablePadding = 12.dp
+                        }
                 )
+                addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            }
+        val root =
+            ui.pull(d, col).apply {
                 addView(
-                    ui.row(words(R.string.launcher_shortcut), words(R.string.an_icon_that_opens)) {
+                    col,
+                    FrameLayout.LayoutParams(
+                        MATCH_PARENT,
+                        MATCH_PARENT,
+                        android.view.Gravity.BOTTOM,
+                    ),
+                )
+                setOnClickListener { d.dismiss() }
+                setOnApplyWindowInsetsListener { v, i ->
+                    val b = Ui.bars(i)
+                    v.setPadding(b.left, b.top + 28.dp, b.right, 0)
+                    list.setPadding(0, 0, 0, b.bottom + 16.dp)
+                    i
+                }
+            }
+        d.setContentView(root)
+        d.setOnDismissListener { pool.shutdownNow() }
+        d.window!!.apply {
+            setBackgroundDrawable(ColorDrawable(0x80000000.toInt()))
+            setLayout(MATCH_PARENT, MATCH_PARENT)
+            Ui.edgeToEdge(this)
+            setWindowAnimations(android.R.style.Animation_InputMethod)
+            if (!p.dark) Pickers.lightBars(this, true)
+        }
+        d.show()
+    }
+
+    /** After the apps: icons that open something of the launcher itself. */
+    private fun own(d: Dialog) =
+        Rows(listOf(0), { FrameLayout(act).apply { setPadding(16.dp, 8.dp, 16.dp, 0) } }) { v, _ ->
+            v as FrameLayout
+            v.layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            v.removeAllViews()
+            v.addView(
+                ui.row(words(R.string.launcher_shortcut), words(R.string.an_icon_that_opens)) {
                         d.dismiss()
                         ui.choose(
                             words(R.string.what_should_it_do),
@@ -204,36 +261,163 @@ class WidgetPicker(private val act: HomeActivity) {
                             act.home.desk.goTo(i.screen)
                         }
                     }
-                )
-                addView(
-                    RecyclerView(act).apply {
-                        layoutManager = LinearLayoutManager(act)
-                        adapter = rows
-                        itemAnimator = null
-                    },
-                    LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f),
-                )
-                setOnApplyWindowInsetsListener { v, i ->
-                    val b = Ui.bars(i)
-                    v.setPadding(b.left, b.top, b.right, b.bottom)
-                    i
+                    .apply {
+                        foreground = background
+                        background = ui.round(p.card, 24f.dp)
+                        clipToOutline = true
+                    }
+            )
+        }
+
+    private fun header(g: Group, open: Boolean, tap: () -> Unit) =
+        ui.row(
+                g.name,
+                counted(R.plurals.widgets, g.widgets.size),
+                ui.pic(R.drawable.s_open, p.soft).apply {
+                    layoutParams = LinearLayout.LayoutParams(22.dp, 22.dp)
+                    rotation = if (open) 180f else 0f
+                },
+                tap,
+            )
+            .apply {
+                minimumHeight = 72.dp
+                val im = ImageView(act)
+                addView(im, 0, LinearLayout.LayoutParams(42.dp, 42.dp).apply { marginEnd = 16.dp })
+                later({
+                    try {
+                        pm.getApplicationIcon(g.pkg)
+                    } catch (_: Exception) {
+                        null
+                    }
+                }) {
+                    im.setImageDrawable(it)
                 }
             }
-        d.setContentView(col)
-        d.setOnDismissListener { pool.shutdownNow() }
-        d.window!!.apply {
-            setBackgroundDrawable(ColorDrawable(p.bg))
-            setLayout(MATCH_PARENT, MATCH_PARENT)
-            Ui.edgeToEdge(this)
-            Pickers.lightBars(this, !p.dark)
+
+    /** Two narrow ones share a line; a wide one has it alone. */
+    private fun lines(l: List<AppWidgetProviderInfo>): List<Line> {
+        val (narrow, wide) = l.partition { act.home.widgetSize(it).first <= 4 }
+        val all = narrow.chunked(2) + wide.map { listOf(it) }
+        return all.mapIndexed { n, x -> Line(x, n == all.size - 1) }
+    }
+
+    private fun tiles(l: List<AppWidgetProviderInfo>, d: Dialog) =
+        LinearLayout(act).apply {
+            for (x in l) {
+                val v = made.getOrPut(x) { tile(x) }
+                (v.parent as? android.view.ViewGroup)?.removeView(v)
+                v.setOnClickListener {
+                    d.dismiss()
+                    add(x)
+                }
+                addView(
+                    v,
+                    LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply {
+                        setMargins(4.dp, 4.dp, 4.dp, 4.dp)
+                    },
+                )
+            }
         }
-        d.show()
+
+    /** A widget as it will look, over its name and size. */
+    private fun tile(x: AppWidgetProviderInfo): View {
+        val (w, h) = act.home.widgetSize(x)
+        val page = act.home.page(act.home.desk.current)
+        val spot =
+            FrameLayout(act).apply {
+                // Many widgets are made of light text alone, for a wallpaper behind them.
+                background = ui.round(Accent.mix(p.accent, 0xFF5F6B7A.toInt(), .6f), 18f.dp)
+                clipToOutline = true
+                minimumHeight = 120.dp
+                setPadding(10.dp, 12.dp, 10.dp, 12.dp)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+        fun put(v: View) {
+            spot.removeAllViews()
+            spot.addView(
+                v,
+                FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, android.view.Gravity.CENTER),
+            )
+        }
+        fun picture() =
+            later({
+                try {
+                    x.loadPreviewImage(act, 0)
+                } catch (_: Throwable) {
+                    null
+                }
+                    ?: try {
+                        x.loadIcon(act, 0)
+                    } catch (_: Throwable) {
+                        null
+                    }
+            }) {
+                put(
+                    ImageView(act).apply {
+                        adjustViewBounds = true
+                        maxHeight = 150.dp
+                        setImageDrawable(it)
+                    }
+                )
+            }
+        fun live(r: android.widget.RemoteViews) {
+            val v = SampleWidget(act)
+            v.setAppWidget(-1, x)
+            v.updateAppWidget(r)
+            if (v.failed) picture()
+            else put(Shrunk(act, v, (w * page.cellW).toInt(), (h * page.cellH).toInt(), 170.dp))
+        }
+        later({ sample(x) }) { if (it != null) live(it) else picture() }
+        return ui.column().apply {
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            background = ui.press(20f.dp)
+            setPadding(4.dp, 4.dp, 4.dp, 10.dp)
+            isFocusable = true
+            addView(spot, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(
+                ui.text(x.loadLabel(pm), 14f).apply {
+                    typeface = Type.of(act, 500)
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(0, 10.dp, 0, 0)
+                }
+            )
+            addView(
+                ui.text("${w / 2} × ${h / 2}", 12.5f, p.soft).apply {
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                }
+            )
+        }
+    }
+
+    /** What a widget says it looks like: what its app drew for this phone, or else its layout. */
+    private fun sample(x: AppWidgetProviderInfo): android.widget.RemoteViews? {
+        if (android.os.Build.VERSION.SDK_INT >= 35)
+            try {
+                val home = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+                act.widgets.getWidgetPreview(x.provider, x.profile, home)?.let {
+                    return it
+                }
+            } catch (_: Exception) {}
+        return if (android.os.Build.VERSION.SDK_INT >= 31 && x.previewLayout != 0)
+            android.widget.RemoteViews(x.provider.packageName, x.previewLayout)
+        else null
+    }
+
+    private fun <T> later(get: () -> T, use: (T) -> Unit) {
+        if (pool.isShutdown) return
+        pool.execute {
+            val x = get()
+            main.post { if (!pool.isShutdown) use(x) }
+        }
     }
 
     private fun serial(i: AppWidgetProviderInfo) =
         act.getSystemService(android.os.UserManager::class.java).getSerialNumberForUser(i.profile)
 
-    private fun add(x: AppWidgetProviderInfo, w: Int, h: Int) {
+    private fun add(x: AppWidgetProviderInfo) {
+        val (w, h) = act.home.widgetSize(x)
         val i =
             Item(
                 kind = Kind.WIDGET,
@@ -241,12 +425,83 @@ class WidgetPicker(private val act: HomeActivity) {
                 user = serial(x),
                 w = w,
                 h = h,
+                title = x.loadLabel(act.packageManager),
             )
+        if (picked != null) {
+            picked.invoke(i)
+            return
+        }
         Store.placeAnywhere(i, act.home.desk.current)
         act.home.sync()
         act.home.desk.goTo(i.screen)
         act.setUp(i)
     }
+
+    companion object {
+        private fun shows(i: AppWidgetProviderInfo) =
+            i.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0
+
+        /** An app's widgets. */
+        fun of(act: HomeActivity, app: AppInfo): List<AppWidgetProviderInfo> =
+            try {
+                act.widgets
+                    .getInstalledProvidersForPackage(app.cn.packageName, app.user)
+                    .filter(::shows)
+            } catch (_: Exception) {
+                emptyList()
+            }
+    }
+}
+
+/** A widget that is only looked at, before it is added. */
+@SuppressLint("ViewConstructor")
+private class SampleWidget(c: android.content.Context) : WidgetView(c) {
+    var failed = false
+        private set
+
+    override fun getErrorView(): View {
+        failed = true
+        return View(context)
+    }
+}
+
+/** Something at its real size, [w] by [h], made small enough for its place. It takes no touches. */
+@SuppressLint("ViewConstructor")
+private class Shrunk(
+    c: android.content.Context,
+    private val v: View,
+    private val w: Int,
+    private val h: Int,
+    private val high: Int,
+) : android.view.ViewGroup(c) {
+    private var k = 1f
+
+    init {
+        addView(v)
+    }
+
+    override fun onMeasure(ws: Int, hs: Int) {
+        val room = MeasureSpec.getSize(ws)
+        v.measure(
+            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+        )
+        k = minOf(1f, room / w.toFloat(), high / h.toFloat())
+        setMeasuredDimension(room, (h * k).roundToInt())
+    }
+
+    override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        v.pivotX = 0f
+        v.pivotY = 0f
+        v.scaleX = k
+        v.scaleY = k
+        val x = ((r - l - w * k) / 2).roundToInt()
+        v.layout(x, 0, x + w, h)
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent) = true
+
+    @SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent) = false
 }
 
 class WidgetHost(c: android.content.Context, id: Int) : android.appwidget.AppWidgetHost(c, id) {
@@ -257,7 +512,7 @@ class WidgetHost(c: android.content.Context, id: Int) : android.appwidget.AppWid
 /**
  * A widget: it tells its app how big it really is, and gives it round corners when the app didn't.
  */
-class WidgetView(c: android.content.Context) : android.appwidget.AppWidgetHostView(c) {
+open class WidgetView(c: android.content.Context) : android.appwidget.AppWidgetHostView(c) {
     private var told = 0 to 0
     private val cut = android.graphics.Rect()
     private var round = 0f
@@ -357,7 +612,11 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
     private val page = v.parent as Page
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG)
     private var box = i.box
-    private var grab = 0 // 1 left, 2 top, 4 right, 8 bottom; 16 the widget itself
+    /** 1 left, 2 top, 4 right, 8 bottom; 16 the widget itself, 32 a swipe between a stack's. */
+    private var grab = 0
+    private var speed: VelocityTracker? = null
+    /** Held in its middle, it is carried away. */
+    private val hold = Runnable { if (grab == 16) lift() }
     private var start = box
     private var from = RectF()
     private var x0 = 0f
@@ -384,6 +643,7 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
         setWillNotDraw(false)
         isClickable = true
         clipChildren = false
+        (v as? StackView)?.onTurn = { if (grab == 0) tools() }
         tools()
         toRest()
         Motion.run(
@@ -399,6 +659,31 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
 
     private fun rect() = page.rect(box)
 
+    private fun lift() {
+        grab = 0
+        removeCallbacks(hold)
+        Motion.buzz(this)
+        home.drag.ready(v, x0, y0)
+        home.carry()
+        home.endResize()
+    }
+
+    /** Where the screen's edge is a handle, a pull there isn't the back gesture. */
+    private fun keepHandles() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return
+        val r = rect()
+        val q = 32.dp
+        systemGestureExclusionRects =
+            listOf(r.left, r.right).map { x ->
+                android.graphics.Rect(
+                    x.toInt() - q,
+                    r.centerY().toInt() - q,
+                    x.toInt() + q,
+                    r.centerY().toInt() + q,
+                )
+            }
+    }
+
     private fun toRest() {
         left.set(shown)
         settle.start(0f, 1f)
@@ -407,18 +692,45 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
     private fun tools() {
         val old = bar
         val l = ArrayList<View>()
-        if (home.act.canReconfigure(i))
+        val stack = v as? StackView
+        val one = stack?.shown ?: i
+        if (home.act.canReconfigure(one))
             l +=
                 ui.tool(R.drawable.s_tune, words(R.string.options)) {
                     home.endResize()
-                    home.act.reconfigure(i)
+                    home.act.reconfigure(one)
                 }
-        if (
-            Prefs.overlap.value ||
-                Store.on(i.container, i.screen).any { it !== i && it.box.hits(i.box) }
-        ) {
-            l += ui.tool(R.drawable.s_front, words(R.string.to_front)) { home.layer(i, true) }
-            l += ui.tool(R.drawable.s_behind, words(R.string.to_back)) { home.layer(i, false) }
+        if (stack != null) {
+            l +=
+                ui.tool(R.drawable.s_add, words(R.string.add_widget)) {
+                    home.endResize()
+                    WidgetPicker(home.act, words(R.string.which_widget)) { n ->
+                            Stacks.add(i, n)
+                            home.act.setUp(n)
+                        }
+                        .show()
+                }
+            l +=
+                ui.tool(R.drawable.s_up, words(R.string.unstack)) {
+                    home.endResize()
+                    Stacks.takeOut(one, i)
+                    home.sync()
+                    home.desk.goTo(one.screen)
+                }
+            fun shift(by: Int) {
+                Stacks.shift(one, i, by)
+                stack.sync()
+                stack.showDots()
+                tools()
+            }
+            if (stack.canGo(false))
+                l += ui.tool(R.drawable.s_left, words(R.string.move_earlier)) { shift(-1) }
+            if (stack.canGo(true))
+                l += ui.tool(R.drawable.s_right, words(R.string.move_later)) { shift(1) }
+        }
+        if (home.overlaps(i)) {
+            l += ui.tool(R.drawable.s_front, words(R.string.bring_forward)) { home.layer(i, true) }
+            l += ui.tool(R.drawable.s_behind, words(R.string.send_behind)) { home.layer(i, false) }
         }
         if (Prefs.widgetGap.value > 0)
             l +=
@@ -434,13 +746,13 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
         l +=
             ui.tool(R.drawable.s_delete, words(R.string.remove), 0xFFFF8A80.toInt()) {
                 home.endResize()
-                home.remove(i)
+                home.remove(one)
             }
         l += ui.tool(R.drawable.s_check, words(R.string.done), ui.p.accentText) { home.endResize() }
         val room = home.width - home.bars.left - home.bars.right - 24.dp
         bar =
-            ui.tools(l).also { b ->
-                addView(b, LayoutParams(minOf(room, l.size * 72.dp + 12.dp), WRAP_CONTENT))
+            ui.tools(l, room, 72.dp).also { b ->
+                addView(b, LayoutParams(minOf(room, b.minimumWidth), WRAP_CONTENT))
                 if (old == null) {
                     b.alpha = 0f
                     b.scaleX = .92f
@@ -458,6 +770,7 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
     }
 
     override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        keepHandles()
         val v = bar ?: return
         val at = rect()
         val w = v.measuredWidth
@@ -518,18 +831,20 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
             val thick = (if (held) 4f else 3f).dp
             val w = if (n == 1 || n == 4) thick else along
             val h = if (n == 1 || n == 4) along else thick
+            // Whole, also where the widget reaches the edge of the screen.
+            val x = p.first.coerceIn(w + 2.dp, width - w - 2.dp)
             pen.color = Color.argb(a / 4, 0, 0, 0)
             c.drawRoundRect(
-                p.first - w - 1.dp,
+                x - w - 1.dp,
                 p.second - h - 1.dp,
-                p.first + w + 1.dp,
+                x + w + 1.dp,
                 p.second + h + 1.dp,
                 thick + 1.dp,
                 thick + 1.dp,
                 pen,
             )
             pen.color = if (held) ui.p.accent else Color.argb(a, 255, 255, 255)
-            c.drawRoundRect(p.first - w, p.second - h, p.first + w, p.second + h, thick, thick, pen)
+            c.drawRoundRect(x - w, p.second - h, x + w, p.second + h, thick, thick, pen)
         }
     }
 
@@ -552,8 +867,12 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
                     else if (abs(e.y - r.bottom) < n) grab = grab or 8
                 }
                 if (grab == 0) {
-                    if (r.contains(e.x, e.y)) grab = 16
-                    else {
+                    if (r.contains(e.x, e.y)) {
+                        grab = 16
+                        postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                        speed?.recycle()
+                        speed = VelocityTracker.obtain().also { it.addMovement(e) }
+                    } else {
                         home.endResize()
                         return false
                     }
@@ -564,13 +883,23 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
                     invalidate()
                 }
             }
-            MotionEvent.ACTION_MOVE ->
-                if (grab == 16) {
-                    if (kotlin.math.hypot(e.x - x0, e.y - y0) > 8.dp) {
-                        grab = 0
-                        home.drag.ready(v, x0, y0)
-                        home.carry()
-                        home.endResize()
+            MotionEvent.ACTION_MOVE -> {
+                val stack = v as? StackView
+                if (grab == 32) {
+                    speed?.addMovement(e)
+                    stack?.pager?.drag(e.x - x0)
+                } else if (grab == 16) {
+                    speed?.addMovement(e)
+                    val dx = e.x - x0
+                    if (kotlin.math.hypot(dx, e.y - y0) > 8.dp) {
+                        // A stack still turns to its other widgets.
+                        if (stack != null && stack.pager.count > 1 && abs(dx) > abs(e.y - y0)) {
+                            grab = 32
+                            removeCallbacks(hold)
+                            x0 += if (dx > 0) 8.dp else -8.dp
+                            stack.pager.grab()
+                            stack.showDots()
+                        } else lift()
                     }
                 } else if (grab != 0) {
                     val step = if (Prefs.halfCells.value) 1 else 2
@@ -626,9 +955,20 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
                     bar?.alpha = .35f
                     invalidate()
                 }
+            }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
-                if (grab == 16) {
+                removeCallbacks(hold)
+                if (grab == 32) {
+                    grab = 0
+                    speed?.computeCurrentVelocity(1000)
+                    (v as StackView)
+                        .pager
+                        .release(
+                            if (e.actionMasked == MotionEvent.ACTION_UP) speed?.xVelocity ?: 0f
+                            else 0f
+                        )
+                } else if (grab == 16) {
                     grab = 0
                     home.endResize()
                 } else if (grab != 0) {
@@ -650,6 +990,8 @@ class ResizeFrame(private val home: HomeView, private val i: Item, private val v
     }
 
     fun leave() {
+        removeCallbacks(hold)
+        (v as? StackView)?.onTurn = null
         settle.stop()
         // Fading out, but no longer touchable.
         home.overlay.add(this)

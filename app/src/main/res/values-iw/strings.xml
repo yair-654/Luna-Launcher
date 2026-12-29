@@ -71,8 +71,6 @@
     <string name="hide_this_app">הסתרת האפליקציה</string>
     <string name="it_leaves_the_drawer">היא לא תופיע ברשימת האפליקציות ובחיפוש. אפשר עדיין להשאיר אותה במסך הבית.</string>
     <string name="opens_the_folder">פתיחת התיקייה</string>
-    <string name="use_this_name_everywhere">שימוש בשם הזה בכל מקום</string>
-    <string name="in_the_app_drawer">גם ברשימת האפליקציות ובחיפוש</string>
     <string name="looks_like_one_app">נראית כמו אפליקציה אחת</string>
     <string name="it_shows_its_first">מוצג הסמל של האפליקציה הראשונה. הקשה פותחת את האפליקציה, והחלקה למעלה פותחת את התיקייה.</string>
     <string name="show_a_small_arrow">הצגת חץ קטן מתחת לסמל</string>
@@ -93,9 +91,6 @@
     <string name="no_app_on_the">אין בטלפון אפליקציה שיכולה לעשות את זה</string>
 
     <!-- FirstRun.kt -->
-    <string name="coming_from_nova_first">עוברים מ-Nova? קודם יוצרים גיבוי ב-Nova, בהגדרות של Nova. הקובץ נקרא כאן, בטלפון. לאפליקציה הזו אין גישה לאינטרנט.</string>
-    <string name="bring_in_my_nova">ייבוא הגיבוי מ-Nova</string>
-    <string name="start_fresh">התחלה מחדש</string>
     <string name="that_file_couldnt_be">לא ניתן היה לקרוא את הקובץ</string>
     <string name="it_doesnt_look_like">נראה שזה לא קובץ גיבוי של Nova. שם הקובץ אמור להסתיים ב-novabackup.</string>
     <string name="choose_another">בחירת קובץ אחר</string>
@@ -103,7 +98,7 @@
     <string name="android_wants_your_ok">במסך בית חדש, Android מבקש אישור לכל ווידג\'ט. המקומות של הווידג\'טים נשמרים.</string>
     <string name="copy_the_names_of">העתקת השמות של ההגדרות שלא יובאו</string>
     <string name="only_the_names_like">רק השמות, למשל \"desktop_lock\". בלי ערכים ובלי אפליקציות.</string>
-    <string name="this_replaces_your_home">הייבוא יחליף את מסך הבית הנוכחי. אפשר לבטל אותו בהגדרות, בדף \"גיבוי וייבוא\".</string>
+    <string name="this_replaces_your_home">הייבוא יחליף את מסך הבית ואת ההגדרות הנוכחיים. כדי לשמור אותם, כדאי לשמור קודם גיבוי.</string>
     <string name="use_it">ייבוא</string>
 
     <!-- HomeActivity.kt -->
@@ -351,7 +346,6 @@
     <string name="space_around_widgets">מרווח סביב ווידג\'טים</string>
     <string name="one_widget_can_also">אפשר גם לבטל את המרווח בווידג\'ט אחד: לוחצים עליו לחיצה ארוכה ובוחרים באפשרות \"ללא שוליים\"</string>
     <string name="let_widgets_overlap">חפיפה בין ווידג\'טים</string>
-    <string name="then_hold_a_widget">לאחר מכן לוחצים לחיצה ארוכה על ווידג\'ט ובוחרים \"העברה קדימה\" או \"העברה אחורה\"</string>
     <string name="to_change_a_widgets">כדי לשנות את הגודל של ווידג\'ט, לוחצים עליו לחיצה ארוכה, מרפים וגוררים את השוליים.</string>
     <string name="layout">פריסה</string>
     <string name="style">סגנון</string>
@@ -486,11 +480,6 @@
     <string name="replaces_your_home_screen">השחזור מחליף את מסך הבית ואת ההגדרות</string>
     <string name="include_in_the_phones">הכללה בגיבוי של הטלפון</string>
     <string name="when_the_phone_backs">כשהטלפון מגבה את האפליקציות או מעביר אותן לטלפון חדש. גם רשימת האפליקציות המוסתרות תיכלל.</string>
-    <string name="undo_the_last_import">ביטול הייבוא האחרון</string>
-    <string name="go_back">לחזור למצב הקודם?</string>
-    <string name="your_home_screen_and">מסך הבית וההגדרות יחזרו למצב שלפני הייבוא או השחזור האחרון. צריך להקיש על הווידג\'טים כדי להפעיל אותם שוב.</string>
-    <string name="go_back_2">חזרה למצב הקודם</string>
-    <string name="the_saved_copy_cant">לא ניתן לקרוא את העותק השמור</string>
     <string name="reset_all_settings">איפוס כל ההגדרות</string>
     <string name="your_home_screen_folders">מסך הבית, התיקיות והאפליקציות המוסתרות יישארו</string>
     <string name="reset_all_settings_2">לאפס את כל ההגדרות?</string>
@@ -515,7 +504,6 @@
     <string name="backup_saved">הגיבוי נשמר</string>
     <string name="the_backup_couldnt_be">לא ניתן היה לשמור את הגיבוי במקום הזה</string>
     <string name="restore_this_backup">לשחזר מהגיבוי הזה?</string>
-    <string name="it_takes_the_place">הגיבוי יחליף את מסך הבית ואת ההגדרות הנוכחיים.</string>
     <string name="restore">שחזור</string>
     <string name="restored">השחזור הושלם</string>
     <string name="that_isnt_a_backup">הקובץ הזה הוא לא גיבוי של Luna</string>
@@ -526,8 +514,6 @@
     <string name="an_icon_that_opens">סמל שפותח את רשימת האפליקציות, נועל את המסך ועוד</string>
     <string name="what_should_it_do">איזו פעולה לבצע?</string>
     <string name="options">אפשרויות</string>
-    <string name="to_front">העברה קדימה</string>
-    <string name="to_back">העברה אחורה</string>
     <string name="add_margin">הוספת שוליים</string>
     <string name="no_margin">ללא שוליים</string>
 
@@ -543,13 +529,124 @@
     <string name="log_saved">היומן נשמר</string>
     <string name="the_log_couldnt_be">לא ניתן היה לשמור את היומן במקום הזה</string>
 
+    <!-- Prefs, SettingsActivity -->
+    <string name="keep_their_own_icon">להשאיר את הסמל שלהן</string>
+    <string name="one_color_too">גם הן בצבע אחד</string>
+    <string name="one_color_icons">סמלים בצבע אחד</string>
+    <string name="simple_icons_in_a">סמלים פשוטים בצבע שמתאים לטפט</string>
+    <string name="simple_icons_in_your">סמלים פשוטים בצבע ההדגשה שלך</string>
+    <string name="apps_without_a_one">אפליקציות בלי סמל בצבע אחד</string>
+    <string name="not_every_app_comes">לא כל אפליקציה מגיעה עם סמל כזה</string>
+
+    <!-- SettingsActivity, AutoBackup -->
+    <string name="it_takes_the_place">הגיבוי יחליף את מסך הבית ואת ההגדרות הנוכחיים. כדי לשמור אותם, כדאי לשמור קודם גיבוי.</string>
+    <string name="it_was_saved_without">הוא נשמר בלי האפליקציות המוסתרות, ולכן הן יישארו כמו שהן בטלפון הזה.</string>
+    <string name="automatic_backups">גיבויים אוטומטיים</string>
+    <string name="save_a_backup_every">שמירת גיבוי בכל שבוע</string>
+    <string name="into_a_folder_you">לתיקייה שבוחרים. חמשת הגיבויים האחרונים נשמרים.</string>
+    <string name="the_last_one_couldnt">הגיבוי האחרון לא נשמר. מקישים כדי לבחור שוב את התיקייה.</string>
+    <string name="backup_folder">תיקיית הגיבויים</string>
+    <string name="include_hidden_apps">לכלול אפליקציות מוסתרות</string>
+    <string name="off_the_backups_leave">כבוי: הגיבויים נשמרים בלעדיהן, כי טביעת האצבע לא מגינה על קובץ</string>
+    <string name="put_hidden_apps_in">לכלול את האפליקציות המוסתרות בגיבויים?</string>
+    <string name="anyone_who_opens_a">מי שיפתח קובץ גיבוי יוכל לראות אילו אפליקציות מוסתרות, בלי טביעת אצבע או קוד.</string>
+    <string name="include_them">לכלול אותן</string>
+
+    <!-- Pickers, Actions, Stacks -->
+    <string name="open_a_widget">פתיחת ווידג\'ט</string>
+    <string name="over_the_home_screen">מעל מסך הבית, עד שמקישים לידו</string>
+    <string name="which_widget">איזה ווידג\'ט?</string>
+    <string name="a_widget_that_is">ווידג\'ט שכבר לא קיים</string>
+    <string name="that_widget_is_gone">הווידג\'ט הזה כבר לא קיים</string>
+    <string name="stack_them">יצירת ערימה</string>
+    <string name="add_to_the_stack">הוספה לערימה</string>
+    <string name="add_widget">הוספת ווידג\'ט</string>
+    <string name="put_one_widget_on">כדי ליצור ערימה, מניחים ווידג\'ט אחד על האמצע של ווידג\'ט אחר, ומחליפים ביניהם בהחלקה לצד. אפשר גם לפתוח ווידג\'ט בהחלקה על אפליקציה: לוחצים עליה לחיצה ארוכה ובוחרים \"עריכת שם וסמל\".</string>
+
+    <!-- Several.kt -->
+    <string name="select_more">בחירת פריטים נוספים</string>
+    <string name="choose_at_least_two">צריך לבחור לפחות שתי אפליקציות</string>
+    <string name="hold_one_of_them">לחיצה ארוכה על אחד מהם מזיזה את כולם</string>
+
+    <!-- TabIdeas.kt -->
+    <string name="suggest_tabs">הצעת כרטיסיות</string>
+    <string name="sorts_your_apps_by">מיון האפליקציות לפי מה שהן עושות. קודם רואים, ורק אז מחליטים</string>
+    <string name="your_apps_by_what">האפליקציות שלך לפי מה שהן עושות. אפשר לכבות את מה שלא מתאים ולשנות כל כרטיסייה אחר כך. כל האפליקציות נשארות גם בכרטיסייה הראשית.</string>
+    <string name="make_these_tabs">יצירת הכרטיסיות</string>
+    <string name="there_arent_enough_apps">אין מספיק אפליקציות מאותו סוג לכרטיסיות נוספות</string>
+    <string name="chat">צ\'אט ורשתות</string>
+    <string name="photos_and_media">תמונות ומדיה</string>
+    <string name="travel">נסיעות</string>
+    <string name="money">כספים</string>
+    <string name="shopping">קניות</string>
+    <string name="news_and_books">חדשות וספרים</string>
+    <string name="health">בריאות</string>
+    <string name="tools">כלים</string>
+
+    <!-- PagesByTime.kt -->
+    <string name="a_page_that_is">דף מוסתר שומר את כל מה שיש בו. הדף הראשי מוצג תמיד.</string>
+    <string name="always_there">מוצג תמיד</string>
+    <string name="your_main_page">הדף הראשי שלך</string>
+    <string name="at_certain_hours">בשעות מסוימות</string>
+    <string name="from">משעה</string>
+    <string name="until">עד שעה</string>
+    <string name="on_these_days">בימים האלה</string>
+    <string name="an_empty_page">דף ריק</string>
+    <string name="when_should_it_show">מתי להציג אותו?</string>
+    <string name="add_another_page_to">צריך להוסיף קודם עוד דף למסך הבית</string>
+
+    <!-- ItemMenu.kt -->
+    <string name="edit">עריכה</string>
+    <string name="select">בחירה</string>
+    <string name="add">הוספה</string>
+    <string name="info">מידע</string>
+    <string name="sort">מיון</string>
+    <string name="unlock">ביטול נעילה</string>
+
+    <!-- Onboarding.kt -->
+    <string name="where_are_you_coming">מאיפה מגיעים?</string>
+    <string name="from_nova_launcher">מ-Nova Launcher</string>
+    <string name="with_a_backup_you">עם גיבוי שיצרתם ב-Nova, דרך ההגדרות שלו. הדפים, התיקיות וההגדרות יעברו לכאן.</string>
+    <string name="from_a_luna_backup">מגיבוי של Luna</string>
+    <string name="from_another_phone_or">מטלפון אחר או מהתקנה קודמת</string>
+    <string name="start_fresh">התחלה חדשה</string>
+    <string name="set_things_up_in">מגדירים הכול בדקה</string>
+    <string name="how_much_fits_on">כמה נכנס בדף?</string>
+    <string name="every_number_can_be">אפשר לשנות כל מספר אחר כך.</string>
+    <string name="roomy">מרווח</string>
+    <string name="balanced">מאוזן</string>
+    <string name="full">מלא</string>
+    <string name="how_should_icons_look">איך הסמלים ייראו?</string>
+    <string name="the_same_shape_for">צורה אחת לכולם, או חבילת סמלים שהתקנתם.</string>
+    <string name="make_it_your_home">הגדרה כמסך הבית</string>
+    <string name="the_home_button_and">כפתור הבית וההחלקה הביתה יביאו לכאן.</string>
+    <string name="use_luna">שימוש ב-Luna</string>
+    <string name="youre_home">הגעתם הביתה</string>
+    <string name="swipe_up_for_all">מחליקים למעלה כדי לראות את כל האפליקציות. לחיצה ארוכה על מקום ריק פותחת את העריכה, ולחיצה ארוכה על אפליקציה מזיזה אותה.</string>
+    <string name="next">הבא</string>
+    <string name="skip">דילוג</string>
+    <string name="later">אחר כך</string>
+    <string name="lets_go">מתחילים</string>
+    <string name="backups_are_read_here">הגיבויים נקראים כאן, בטלפון. ל-Luna אין גישה לאינטרנט.</string>
+
+    <!-- Stacks.kt -->
+    <string name="unstack">הוצאה מהערימה</string>
+    <string name="move_earlier">למקום הקודם</string>
+    <string name="move_later">למקום הבא</string>
+    <string name="bring_forward">הבאה לחזית</string>
+    <string name="send_behind">העברה לאחור</string>
+    <string name="then_hold_a_widget">לאחר מכן לוחצים לחיצה ארוכה על ווידג\'ט ובוחרים \"הבאה לחזית\" או \"העברה לאחור\"</string>
+    <string name="show_a_page_only">הצגת דף רק בשעות מסוימות</string>
+
+    <!-- PagesByTime.kt -->
+    <string name="scheduled_pages">דפים לפי שעות</string>
+
     <!-- With something put in -->
     <string name="turn_on_in_list">מפעילים את \"%s\" ברשימה הזו ומנסים שוב</string>
     <string name="in_degrees">%s (במעלות)</string>
     <string name="search_the_web_for">חיפוש \"%s\" באינטרנט</string>
     <string name="search_with">חיפוש \"%2$s\" ב-%1$s</string>
     <string name="edit_the_tab">עריכת הכרטיסייה \"%s\"</string>
-    <string name="welcome">ברוכים הבאים ל-%s</string>
     <string name="cant_be_opened">לא ניתן לפתוח את %s</string>
     <string name="add_this">להוסיף את \"%s\"?</string>
     <string name="set_up">הגדרת %s</string>
@@ -564,12 +661,20 @@
     <string name="version">גרסה %s בטא</string>
     <string name="use_as_home">הגדרת %s כאפליקציית הבית</string>
     <string name="typing_shows_them">הקלדת \"%s\" בחיפוש האפליקציות מציגה אותן</string>
-    <string name="back_to_how_it_was">חזרה למצב שהיה ב-%s</string>
     <string name="now_does">%1$s (כרגע: %2$s)</string>
     <string name="in_folder">בתוך \"%s\"</string>
     <string name="in_cover_folder">בתוך \"%s\", שנראית כמו אפליקציה אחת</string>
     <string name="screen_service">תנועות של מסך הבית: נעילת המסך ואפליקציות אחרונות</string>
     <string name="screen_service_about">מאפשר לנעול את המסך, להציג את האפליקציות האחרונות או לפתוח את תפריט ההפעלה באמצעות תנועה. השירות לא יכול לקרוא את המסך.</string>
+    <string name="stack_page">ערימת ווידג\'טים, %d מתוך %d</string>
+    <string name="names_and_more">%s ועוד %d</string>
+    <string name="page_number">דף %d</string>
+    <string name="page_hours">%s עד %s</string>
+    <string name="page_hours_days">%s, %s עד %s</string>
+    <string name="step_of">שלב %d מתוך %d</string>
+    <string name="uninstall_short">מחיקה</string>
+    <string name="into_folder">אל \"%s\"</string>
+    <string name="into_folder_last">אל \"%s\". נשמר לאחרונה: %s.</string>
 
     <!-- Counted -->
     <plurals name="pages">
@@ -621,6 +726,16 @@
         <item quantity="one">פריט אחד שנמצא בדף יוסר איתו. האפליקציות יישארו בטלפון.</item>
         <item quantity="two">שני הפריטים שבדף יוסרו איתו. האפליקציות יישארו בטלפון.</item>
         <item quantity="other">%d הפריטים שבדף יוסרו איתו. האפליקציות יישארו בטלפון.</item>
+    </plurals>
+    <plurals name="chosen">
+        <item quantity="one">פריט אחד נבחר</item>
+        <item quantity="two">שני פריטים נבחרו</item>
+        <item quantity="other">%d פריטים נבחרו</item>
+    </plurals>
+    <plurals name="removed_several">
+        <item quantity="one">פריט אחד הוסר</item>
+        <item quantity="two">שני פריטים הוסרו</item>
+        <item quantity="other">%d פריטים הוסרו</item>
     </plurals>
     <plurals name="lost">
         <item quantity="one">לא ניתן היה לייבא פריט אחד מסוג שקיים רק ב-Nova.</item>

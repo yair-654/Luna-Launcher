@@ -113,6 +113,24 @@ class IconView(c: Context) : View(c) {
             }
         }
 
+    /** Only its name shows: the picture is in the open folder, or on its way to or from it. */
+    var hollow = false
+        set(v) {
+            if (v != field) {
+                field = v
+                invalidate()
+            }
+        }
+
+    /** While several things are being chosen: whether this one is. Null at any other time. */
+    var chosen: Boolean? = null
+        set(v) {
+            if (v != field) {
+                field = v
+                invalidate()
+            }
+        }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val pen = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private var token = 0
@@ -269,9 +287,17 @@ class IconView(c: Context) : View(c) {
             c.save()
             c.scale(.93f, .93f, r.centerX(), r.centerY())
         }
-        drawPicture(c, r)
+        if (!hollow) drawPicture(c, r)
+        if (marked) drawMark(c, r)
         if (isPressed) c.restore()
-        if (dots > 0) drawDot(c, r)
+        if (chosen != null) drawCheck(c, r, chosen == true)
+        else if (dots > 0 && (!hollow || words > 0)) {
+            if (hollow) {
+                c.saveLayerAlpha(null, (255 * words).roundToInt())
+                drawDot(c, r)
+                c.restore()
+            } else drawDot(c, r)
+        }
         if (look.label) {
             val t =
                 text
@@ -314,25 +340,29 @@ class IconView(c: Context) : View(c) {
             return
         }
         pic?.let { c.drawBitmap(it, null, r, paint) }
-        if (item?.let { it.isFolder && it.cover && it.marked } == true) {
-            // The optional mark: two short lines under the icon's corner.
-            paint.color = Color.WHITE
-            paint.strokeWidth = 2f.dp
-            paint.strokeCap = Paint.Cap.ROUND
-            val x = r.centerX()
-            val y = r.bottom + 1.dp
-            val q = r.width() * .1f
-            c.drawLine(x - q, y, x, y - q * .7f, paint)
-            c.drawLine(x, y - q * .7f, x + q, y, paint)
-        }
+    }
+
+    private val marked
+        get() = item?.let { it.isFolder && it.cover && it.marked } == true
+
+    /** The optional mark of a cover folder: two short lines under the icon's corner. */
+    private fun drawMark(c: Canvas, r: RectF) {
+        paint.color = Color.WHITE
+        paint.alpha = if (hollow) (255 * words).roundToInt() else 255
+        paint.strokeWidth = 2f.dp
+        paint.strokeCap = Paint.Cap.ROUND
+        val x = r.centerX()
+        val y = r.bottom + 1.dp
+        val q = r.width() * .1f
+        c.drawLine(x - q, y, x, y - q * .7f, paint)
+        c.drawLine(x, y - q * .7f, x + q, y, paint)
     }
 
     private fun drawFolder(c: Canvas, r: RectF) {
         val s = r.width()
         if (Prefs.folderShape.value != "none") {
             // Same size and shape as app icons, with a thin outline.
-            val back =
-                RectF(r.left + s * .04f, r.top + s * .04f, r.right - s * .04f, r.bottom - s * .04f)
+            val back = RectF(r).apply { inset(s * MARGIN, s * MARGIN) }
             val color = Prefs.folderBack.value
             paint.color = color
             c.drawPath(Icons.shapePath(Icons.folderShape(), back), paint)
@@ -341,10 +371,7 @@ class IconView(c: Context) : View(c) {
                 back.inset(h / 2, h / 2)
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = h
-                paint.color =
-                    (if (light(color)) 0xFFFFFF
-                    else Accent.mix(color or 0xFF000000.toInt(), Color.WHITE, .5f) and 0xFFFFFF) or
-                        (0x8C shl 24)
+                paint.color = frame(color)
                 c.drawPath(Icons.shapePath(Icons.folderShape(), back), paint)
                 paint.style = Paint.Style.FILL
             }
@@ -357,7 +384,7 @@ class IconView(c: Context) : View(c) {
             c.clipPath(
                 Icons.shapePath(
                     Icons.folderShape(),
-                    RectF(r).apply { inset(s * .04f + 1f.dp, s * .04f + 1f.dp) },
+                    RectF(r).apply { inset(s * MARGIN + 1f.dp, s * MARGIN + 1f.dp) },
                 )
             )
         for (n in kids.indices.reversed()) kids[n]?.let {
@@ -422,6 +449,26 @@ class IconView(c: Context) : View(c) {
         if (kids.isEmpty()) iconRect().takeIf { n == 0 }
         else shown.indexOf(n).takeIf { it in kids.indices }?.let { spot(it, kids.size, iconRect()) }
 
+    private fun drawCheck(c: Canvas, r: RectF, on: Boolean) {
+        val q = 10f.dp
+        val x = r.right - q * .7f
+        val y = r.top + q * .7f
+        paint.color = 0x66000000
+        c.drawCircle(x, y, q + 1.dp, paint)
+        paint.color = if (on) Accent.of(context, true) else 0x40000000
+        c.drawCircle(x, y, q, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2f.dp
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.color = if (on) Accent.on(Accent.of(context, true)) else Color.WHITE
+        if (on) {
+            c.drawLine(x - q * .4f, y + q * .05f, x - q * .1f, y + q * .35f, paint)
+            c.drawLine(x - q * .1f, y + q * .35f, x + q * .45f, y - q * .3f, paint)
+        } else c.drawCircle(x, y, q - 1.dp, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.BLACK
+    }
+
     private fun drawDot(c: Canvas, r: RectF) {
         val number = Prefs.dots.value == "count"
         val rad = r.width() * (if (number) .165f else .105f) * Prefs.dotSize.value / 100f
@@ -458,6 +505,15 @@ class IconView(c: Context) : View(c) {
     }
 
     companion object {
+        /** Around a folder's background, as app icons have some too. */
+        const val MARGIN = .04f
+
+        /** The thin outline of a folder of that color. */
+        fun frame(back: Int) =
+            (if (light(back)) 0xFFFFFF
+            else Accent.mix(back or 0xFF000000.toInt(), Color.WHITE, .5f) and 0xFFFFFF) or
+                (0x8C shl 24)
+
         fun light(c: Int) = Color.red(c) * .299 + Color.green(c) * .587 + Color.blue(c) * .114 > 150
 
         /** A cover folder without a name of its own is called what its cover is called. */

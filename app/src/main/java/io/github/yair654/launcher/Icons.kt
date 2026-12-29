@@ -8,16 +8,19 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Loads and draws icons: from the icon pack, the user's own image, or the app. */
@@ -45,6 +48,7 @@ object Icons {
 
     fun init(c: Context) {
         context = c
+        if (Prefs.themed.value) inked = inks()
     }
 
     fun clear() {
@@ -134,10 +138,11 @@ object Icons {
         val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         val pen = Paint(Paint.ANTI_ALIAS_FLAG)
-        val m = s * .04f
-        pen.color = 0xF2FFFFFF.toInt()
-        c.drawPath(shapePath(Prefs.iconShape.value, RectF(m, m, s - m, s - m)), pen)
-        pen.color = 0xFF191C20.toInt()
+        val (back, ink) =
+            if (Prefs.themed.value) inks() else 0xF2FFFFFF.toInt() to 0xFF191C20.toInt()
+        pen.color = back
+        c.drawPath(shapePath(Prefs.iconShape.value, area(s)), pen)
+        pen.color = ink
         if (a == "drawer")
             for (x in -1..1) for (y in -1..1) {
                 c.drawCircle(s / 2f + x * s * .17f, s / 2f + y * s * .17f, s * .05f, pen)
@@ -145,7 +150,7 @@ object Icons {
         else
             context.getDrawable(Actions.icon(a))?.let { d ->
                 val q = (s * .25f).roundToInt()
-                d.setTint(0xFF15181B.toInt())
+                d.setTint(ink)
                 d.setBounds(q, q, s - q, s - q)
                 d.draw(c)
             }
@@ -219,111 +224,291 @@ object Icons {
     }
 
     /**
-     * An app's own icon in the chosen shape. Icons that aren't made for shapes stay as they are
+     * An app's own icon in the chosen shape. Icons without a shape of their own stay as they are
      * unless asked.
      */
-    private fun shape(d: Drawable): Bitmap {
-        val s = px
-        val adaptive = d as? AdaptiveIconDrawable
-        if (adaptive == null && !Prefs.iconReshape.value) return fit(plain(d))
-        val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
-        // The shape is 92% of the icon, like on most phones, so full icons don't look bigger than
-        // others.
-        val m = s * 0.04f
-        val area = RectF(m, m, s - m, s - m)
-        val mask =
-            if (Prefs.iconShape.value == "system") systemPath(area)
-            else shapePath(Prefs.iconShape.value, area)
-        val layer = c.saveLayer(null, null)
-        c.save()
-        c.translate(area.left, area.top)
-        if (adaptive != null) {
-            val size = area.width()
-            val extra = (size * AdaptiveIconDrawable.getExtraInsetFraction()).roundToInt()
-            for (part in listOf(adaptive.background, adaptive.foreground)) {
-                part ?: continue
-                part.setBounds(-extra, -extra, size.roundToInt() + extra, size.roundToInt() + extra)
-                part.draw(c)
+    fun shape(d: Drawable): Bitmap {
+        if (Prefs.themed.value)
+            oneColor(d)?.let {
+                return it
             }
-        } else {
-            c.drawColor(0xFFFFFFFF.toInt())
-            val inner = plain(d, (area.width() * 0.68f).roundToInt())
-            c.drawBitmap(
-                inner,
-                (area.width() - inner.width) / 2,
-                (area.height() - inner.height) / 2,
-                Paint(Paint.FILTER_BITMAP_FLAG),
-            )
+        val adaptive = d as? AdaptiveIconDrawable
+        if (adaptive != null) {
+            val all = layers(adaptive)
+            // Some say they are made for shapes, and then draw a box on nothing.
+            return (if (isFull(all)) null else cut(all))
+                ?: masked { it.drawBitmap(all, 0f, 0f, null) }
         }
-        c.restore()
+        val b = plain(d)
+        cut(b, Prefs.iconReshape.value)?.let {
+            return it
+        }
+        if (!Prefs.iconReshape.value) return b
+        return masked { c ->
+            c.drawColor(0xFFFFFFFF.toInt())
+            val r = area(px)
+            r.inset(r.width() * .16f, r.width() * .16f)
+            c.drawBitmap(b, null, r, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+    }
+
+    /**
+     * Where the shape is in an icon of [s] pixels: 92% of it, like on most phones, so full icons
+     * don't look bigger than others.
+     */
+    private fun area(s: Int) = RectF(s * .04f, s * .04f, s * .96f, s * .96f)
+
+    /** What [draw] draws, cut to the icon shape. */
+    private fun masked(draw: (Canvas) -> Unit): Bitmap {
+        val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        draw(c)
         c.drawPath(
             Path().apply {
                 fillType = Path.FillType.INVERSE_WINDING
-                addPath(mask)
+                addPath(shapePath(Prefs.iconShape.value, area(px)))
             },
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
             },
         )
-        c.restoreToCount(layer)
         return b
     }
 
-    /** Old apps have plain square icons. Cut those to the icon shape too. */
-    fun fit(b: Bitmap): Bitmap {
+    private fun drawLayer(c: Canvas, d: Drawable) {
+        val r = area(px)
+        val e = (r.width() * AdaptiveIconDrawable.getExtraInsetFraction()).roundToInt()
+        val size = r.width().roundToInt()
+        c.save()
+        c.translate(r.left, r.top)
+        d.setBounds(-e, -e, size + e, size + e)
+        d.draw(c)
+        c.restore()
+    }
+
+    private fun layers(d: AdaptiveIconDrawable) =
+        Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b)
+            d.background?.let { drawLayer(c, it) }
+            d.foreground?.let { drawLayer(c, it) }
+        }
+
+    /** Whether it reaches the corners and the sides, so nothing shows through at any shape. */
+    private fun isFull(b: Bitmap): Boolean {
+        val r = area(b.width)
+        return listOf(.03f, .5f, .97f).all { y ->
+            listOf(.03f, .5f, .97f).all { x ->
+                b.getPixel((r.left + r.width() * x).toInt(), (r.top + r.height() * y).toInt()) ushr
+                    24 > 200
+            }
+        }
+    }
+
+    /** Old apps have square icons, plain or with round corners. Those are cut to the shape too. */
+    fun fit(b: Bitmap): Bitmap = cut(b) ?: b
+
+    /** Null for an icon that isn't a box, or a circle when [circles] are wanted too. */
+    private fun cut(b: Bitmap, circles: Boolean = false): Bitmap? {
         val w = b.width
         val h = b.height
-        if (w < 8 || h < 8) return b
-        // Where the picture itself begins, in from each side along its middle.
-        fun solid(x: Int, y: Int) = b.getPixel(x, y) ushr 24 > 200
-        val l = (0 until w).firstOrNull { solid(it, h / 2) } ?: return b
-        val r = (w - 1 downTo 0).first { solid(it, h / 2) }
-        val t = (0 until h).firstOrNull { solid(w / 2, it) } ?: return b
-        val d = (h - 1 downTo 0).first { solid(w / 2, it) }
+        if (w < 8 || h < 8) return null
+        val dots = IntArray(w * h)
+        b.getPixels(dots, 0, w, 0, 0, w, h)
+        fun solid(x: Int, y: Int) = dots[y * w + x] ushr 24 > 200
+        // Its sides, past a shadow or anything small that sticks out.
+        val down = IntArray(w)
+        val across = IntArray(h)
+        for (y in 0 until h) for (x in 0 until w) if (solid(x, y)) {
+            down[x]++
+            across[y]++
+        }
+        val l = down.indexOfFirst { it > h / 4 }
+        val r = down.indexOfLast { it > h / 4 }
+        val t = across.indexOfFirst { it > w / 4 }
+        val d = across.indexOfLast { it > w / 4 }
+        if (l < 0 || t < 0) return null
         val bw = r - l + 1
         val bh = d - t + 1
-        if (bw < w * .6f || bh < h * .6f || minOf(bw, bh) < maxOf(bw, bh) * .85f) return b
-        val q = maxOf(1, (minOf(bw, bh) * .06f).toInt())
-        if (
-            listOf(l + q to t + q, r - q to t + q, l + q to d - q, r - q to d - q).any { (x, y) ->
-                !solid(x, y)
-            }
-        )
-            return b
-        val s = px
-        val m = s * .04f
-        val area = RectF(m, m, s - m, s - m)
-        val shader =
-            android.graphics
-                .BitmapShader(
-                    b,
-                    android.graphics.Shader.TileMode.CLAMP,
-                    android.graphics.Shader.TileMode.CLAMP,
-                )
-                .apply {
-                    setLocalMatrix(
-                        Matrix().apply {
-                            setRectToRect(
-                                ((l + r + 1) / 2f to (t + d + 1) / 2f).let { (x, y) ->
-                                    val z = minOf(bw, bh) / 2f - .5f
-                                    RectF(x - z, y - z, x + z, y + z)
-                                },
-                                area,
-                                Matrix.ScaleToFit.FILL,
-                            )
-                        }
+        if (bw < w * .6f || bh < h * .6f || minOf(bw, bh) < maxOf(bw, bh) * .85f) return null
+        fun corners(k: Float): List<Pair<Int, Int>> {
+            val x = (bw * k).toInt()
+            val y = (bh * k).toInt()
+            return listOf(l + x to t + y, r - x to t + y, l + x to d - y, r - x to d - y)
+        }
+        // A box is solid near its corners, however round they are, and a circle all along its edge.
+        val round = corners(.12f).any { (x, y) -> !solid(x, y) }
+        val circle =
+            minOf(bw, bh) > maxOf(bw, bh) * .95f &&
+                (0 until 24).all { n ->
+                    val a = n * Math.PI / 12
+                    solid(
+                        (l + bw / 2f + Math.cos(a) * bw * .46f).toInt(),
+                        (t + bh / 2f + Math.sin(a) * bh * .46f).toInt(),
                     )
                 }
-        return Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888).also {
-            Canvas(it)
-                .drawPath(
-                    shapePath(Prefs.iconShape.value, area),
-                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                        this.shader = shader
-                    },
+        if (round && !(circles && circle)) return null
+        // A round part of something bigger isn't the whole icon.
+        val beside = (0 until w).filter { it !in l..r }.sumOf { down[it] }
+        if (beside > down.sum() * (if (round) .02f else .1f)) return null
+        val corners = corners(if (round) .17f else .12f)
+        val qx = (bw * .12f).toInt()
+        val qy = (bh * .12f).toInt()
+        val sides =
+            (0..8).all { n ->
+                if (round && n !in 3..5) return@all true
+                val x = l + qx + (bw - 1 - 2 * qx) * n / 8
+                val y = t + qy + (bh - 1 - 2 * qy) * n / 8
+                solid(x, t + qy / 3) &&
+                    solid(x, d - qy / 3) &&
+                    solid(l + qx / 3, y) &&
+                    solid(r - qx / 3, y)
+            }
+        if (!sides) return null
+        // Without its edge and the shadow there, or they would show inside the new shape.
+        val e = maxOf(1, (minOf(bw, bh) * .015f).roundToInt())
+        fun inner(x: Int, y: Int) =
+            solid(x, y) &&
+                solid((x - e).coerceAtLeast(l), y) &&
+                solid((x + e).coerceAtMost(r), y) &&
+                solid(x, (y - e).coerceAtLeast(t)) &&
+                solid(x, (y + e).coerceAtMost(d))
+        val kept = IntArray(dots.size) { n -> if (inner(n % w, n / w)) dots[n] else 0 }
+        val box = Bitmap.createBitmap(kept, w, h, Bitmap.Config.ARGB_8888)
+        val s = px
+        val area = area(s)
+        val half = minOf(bw, bh) / 2f * .985f
+        val x = (l + r + 1) / 2f
+        val y = (t + d + 1) / 2f
+        return masked { c ->
+            // Where the shape has more of a corner than the icon had, that corner's color goes on.
+            corners.forEachIndexed { n, (cx, cy) ->
+                val left = if (n % 2 == 0) 0f else s / 2f
+                val top = if (n < 2) 0f else s / 2f
+                c.drawRect(
+                    left,
+                    top,
+                    left + s / 2f,
+                    top + s / 2f,
+                    Paint().apply { color = dots[cy * w + cx] or (0xFF shl 24) },
                 )
+            }
+            c.drawBitmap(
+                box,
+                Matrix().apply {
+                    setRectToRect(
+                        RectF(x - half, y - half, x + half, y + half),
+                        area,
+                        Matrix.ScaleToFit.FILL,
+                    )
+                },
+                Paint(Paint.FILTER_BITMAP_FLAG),
+            )
         }
+    }
+
+    // One color for all icons
+
+    /** The colors of one-color icons: what is behind the picture, and the picture. */
+    private fun inks(): Pair<Int, Int> {
+        val dark = Prefs.dark(context)
+        if (Build.VERSION.SDK_INT >= 31 && Prefs.accent.value == "phone")
+            return if (dark)
+                context.getColor(android.R.color.system_neutral1_800) to
+                    context.getColor(android.R.color.system_accent1_200)
+            else
+                context.getColor(android.R.color.system_accent1_100) to
+                    context.getColor(android.R.color.system_accent1_700)
+        val a = Accent.of(context, dark)
+        val back = Accent.mix(a, if (dark) 0xFF1C1F22.toInt() else 0xFFFFFFFF.toInt(), .84f)
+        return back to Accent.text(a, back)
+    }
+
+    private var inked: Pair<Int, Int>? = null
+
+    /**
+     * The wallpaper, or dark mode, may have changed the colors since the icons were drawn. Answers
+     * whether they have to be drawn again.
+     */
+    fun recolor(): Boolean {
+        val now = if (Prefs.themed.value) inks() else null
+        if (now == inked) return false
+        inked = now
+        clear()
+        return true
+    }
+
+    /** Null when the app brings no picture for this, and the user wants its own icon then. */
+    private fun oneColor(d: Drawable): Bitmap? {
+        val own =
+            if (Build.VERSION.SDK_INT >= 33) (d as? AdaptiveIconDrawable)?.monochrome else null
+        if (own == null && Build.VERSION.SDK_INT >= 33 && Prefs.themedRest.value == "own")
+            return null
+        val (back, ink) = inks()
+        val picture = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        if (own != null) drawLayer(Canvas(picture), own.mutate())
+        else {
+            Canvas(picture).drawBitmap(outline(d), 0f, 0f, null)
+        }
+        return masked { c ->
+            c.drawColor(back)
+            c.drawBitmap(
+                picture,
+                0f,
+                0f,
+                Paint().apply { colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN) },
+            )
+        }
+    }
+
+    /**
+     * A picture made of an ordinary icon: solid where it differs most from what is around its edge,
+     * and clear where it is the same.
+     */
+    private fun outline(d: Drawable): Bitmap {
+        val s = px
+        val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val r = area(s)
+        val all = if (d is AdaptiveIconDrawable) layers(d) else plain(d)
+        if (d is AdaptiveIconDrawable && isFull(all)) c.drawBitmap(all, 0f, 0f, null)
+        else {
+            val box = cut(all)
+            val dots = IntArray(s * s)
+            all.getPixels(dots, 0, s, 0, 0, s, s)
+            val seen = dots.filter { it ushr 24 > 200 }
+            val light = seen.count { android.graphics.Color.luminance(it) > .8f } > seen.size * .8f
+            // A white picture would be lost on white.
+            c.drawColor(if (light && box == null) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+            if (box != null) c.drawBitmap(box, 0f, 0f, null)
+            else {
+                r.inset(r.width() * .2f, r.width() * .2f)
+                c.drawBitmap(all, null, r, Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+        }
+        val dots = IntArray(s * s)
+        b.getPixels(dots, 0, s, 0, 0, s, s)
+        // The middles of the sides: inside every shape, and rarely part of the picture.
+        val m = (s * .09f).toInt()
+        val edge = listOf(m to s / 2, s - 1 - m to s / 2, s / 2 to m, s / 2 to s - 1 - m)
+        fun around(n: Int) = edge.map { (x, y) -> dots[y * s + x] shr n and 255 }.sorted()[1]
+        val er = around(16)
+        val eg = around(8)
+        val eb = around(0)
+        val far =
+            IntArray(dots.size) { n ->
+                val p = dots[n]
+                maxOf(
+                    abs((p shr 16 and 255) - er),
+                    abs((p shr 8 and 255) - eg),
+                    abs((p and 255) - eb),
+                )
+            }
+        val most = far.max().coerceAtLeast(24)
+        for (n in dots.indices) {
+            val k = ((far[n] / most.toFloat() - .12f) / .5f).coerceIn(0f, 1f)
+            dots[n] = (255 * k).roundToInt() shl 24
+        }
+        return Bitmap.createBitmap(dots, s, s, Bitmap.Config.ARGB_8888)
     }
 
     /** The two layers of an icon made for shapes, as one square: the part of them that shows. */
@@ -362,6 +547,36 @@ object Icons {
                 ((0 until 100).firstOrNull { r.contains(it, it) } ?: 0) / 200f / .293f
             }
             .coerceIn(0f, .5f)
+
+    private val edges = HashMap<String, FloatArray>()
+
+    /**
+     * A shape's outline as x and y at each degree around its middle, clockwise from the right, with
+     * its sides at -1 and 1.
+     */
+    fun edge(shape: String): FloatArray =
+        edges.getOrPut(shape) {
+            val line =
+                android.graphics.PathMeasure(shapePath(shape, RectF(0f, 0f, 200f, 200f)), true)
+            val out = FloatArray(720)
+            val off = FloatArray(360) { 9f }
+            val at = FloatArray(2)
+            val steps = 7200
+            for (i in 0 until steps) {
+                line.getPosTan(line.length * i / steps, at, null)
+                val x = at[0] / 100 - 1
+                val y = at[1] / 100 - 1
+                val turn = (Math.toDegrees(kotlin.math.atan2(y, x).toDouble()) + 360) % 360
+                val n = turn.roundToInt() % 360
+                val d = kotlin.math.abs(turn - turn.roundToInt()).toFloat()
+                if (d < off[n]) {
+                    off[n] = d
+                    out[n * 2] = x
+                    out[n * 2 + 1] = y
+                }
+            }
+            out
+        }
 
     private fun systemPath(r: RectF) =
         Path(AdaptiveIconDrawable(ColorDrawable(0), null).iconMask).apply {
